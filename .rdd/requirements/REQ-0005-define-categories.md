@@ -1,0 +1,33 @@
+# REQ-0005: Define and change categories
+
+The user shall define any number of categories, each with a name and a list of values, and change them at any time. Existing elements follow the change.
+
+## Status
+
+Proposed
+
+## Goal
+
+[G-0002: Organize what is counted in my own way](../goals/G-0002-own-categories.md)
+
+## Acceptance criteria
+
+- AC-1: Several values can be entered at once, separated by commas, such as "a, c, f, g".
+- AC-2: An element has at most one value in each category, and may have none.
+- AC-3: Renaming a category keeps the values of all elements.
+- AC-4: Renaming a value changes it in every element that has it.
+- AC-5: Removing a value or a category keeps the elements and their counts, and only takes that value from them.
+- AC-6: Before removing a value that elements use, the app says how many elements are affected, and can be stopped.
+
+## Open questions
+
+- Is one value per category enough, or must an element be able to have several, such as a color that is both "red" and "blue"?
+
+## Verification
+
+- AC-1: Test `a category is defined with comma separated values` in [screen tests](../../app/src/test/java/io/github/smowheer/stats/ScreensTest.kt)
+- AC-2: Test `choosing a value replaces the previous one` in [screen tests](../../app/src/test/java/io/github/smowheer/stats/ScreensTest.kt)
+- AC-3: Test `renaming a category and a value updates the elements` in [model tests](../../app/src/test/java/io/github/smowheer/stats/StatsTest.kt)
+- AC-4: Test `renaming a category and a value updates the elements` in [model tests](../../app/src/test/java/io/github/smowheer/stats/StatsTest.kt)
+- AC-5: Test `removing a value or a category keeps elements and counts` in [model tests](../../app/src/test/java/io/github/smowheer/stats/StatsTest.kt)
+- AC-6: Test `removing a used value asks first` in [screen tests](../../app/src/test/java/io/github/smowheer/stats/ScreensTest.kt)

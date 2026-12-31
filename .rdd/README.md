@@ -20,12 +20,22 @@ documentation.
 
 ## Goals
 
-Add links here as goals are created.
+- [G-0001: Count anything in seconds](goals/G-0001-count-in-seconds.md)
+- [G-0002: Organize what is counted in my own way](goals/G-0002-own-categories.md)
 
 ## Requirements
 
-Add links here as requirements are created.
+- [REQ-0001: Find elements by name](requirements/REQ-0001-find-by-name.md)
+- [REQ-0002: Count with one tap](requirements/REQ-0002-count-with-one-tap.md)
+- [REQ-0003: Sort by count or name](requirements/REQ-0003-sort.md)
+- [REQ-0004: Filter by category values](requirements/REQ-0004-filter.md)
+- [REQ-0005: Define and change categories](requirements/REQ-0005-define-categories.md)
+- [REQ-0006: Add a fully categorized element quickly](requirements/REQ-0006-quick-add.md)
+- [REQ-0007: Correct and delete elements](requirements/REQ-0007-correct-elements.md)
+- [REQ-0008: Keep the data on the phone as plain text](requirements/REQ-0008-plain-text-on-phone.md)
 
 ## ADRs
 
-Add links here as ADRs are created.
+- [ADR-0001: Build a native Android app without extra libraries](adrs/ADR-0001-native-android-app.md)
+- [ADR-0002: Store everything in one text file](adrs/ADR-0002-one-text-file.md)
+- [ADR-0003: Hand out APK files signed with one fixed key](adrs/ADR-0003-signed-apk.md)
