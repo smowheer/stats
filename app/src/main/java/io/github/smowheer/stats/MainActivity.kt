@@ -64,9 +64,14 @@ class MainActivity : Activity() {
         findViewById<View>(R.id.add).setOnClickListener { addElement() }
         findViewById<View>(R.id.more).setOnClickListener { button ->
             PopupMenu(this, button).apply {
-                menu.add(0, EXPORT, 0, R.string.export_file)
-                menu.add(0, IMPORT, 1, R.string.import_file)
-                setOnMenuItemClickListener { chooseFile(it.itemId) }
+                menu.add(0, BATCH, 0, R.string.batch_title)
+                menu.add(0, EXPORT, 1, R.string.export_file)
+                menu.add(0, IMPORT, 2, R.string.import_file)
+                setOnMenuItemClickListener {
+                    if (it.itemId == BATCH) startActivity(Intent(this@MainActivity, BatchActivity::class.java))
+                    else chooseFile(it.itemId)
+                    true
+                }
             }.show()
         }
     }
@@ -136,7 +141,7 @@ class MainActivity : Activity() {
     }
 
     /** Opens Android's file picker. The answer arrives in [onActivityResult]. */
-    private fun chooseFile(request: Int): Boolean {
+    private fun chooseFile(request: Int) {
         val picker = if (request == EXPORT) {
             Intent(Intent.ACTION_CREATE_DOCUMENT).setType("text/plain")
                 .putExtra(Intent.EXTRA_TITLE, "stats-${LocalDate.now()}.txt")
@@ -149,7 +154,6 @@ class MainActivity : Activity() {
         } catch (_: ActivityNotFoundException) {
             tell(getString(R.string.no_picker))
         }
-        return true
     }
 
     override fun onActivityResult(request: Int, result: Int, data: Intent?) {
@@ -301,6 +305,7 @@ class MainActivity : Activity() {
         const val SORT = "sort"
         const val EXPORT = 1
         const val IMPORT = 2
+        const val BATCH = 3
         const val MAX_IMPORT = 20_000_000
     }
 }

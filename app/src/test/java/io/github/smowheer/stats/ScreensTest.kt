@@ -319,12 +319,16 @@ class ScreensTest {
         assertNull(saved.element("Cherry"))
     }
 
-    /** Picks an entry of the menu and then [file] in Android's file picker. */
-    private fun MainActivity.choose(entry: Int, file: File) {
+    private fun MainActivity.openMenu(entry: Int) {
         tap(R.id.more)
         val menu = ShadowPopupMenu.getLatestPopupMenu()
         val item = (0 until menu.menu.size()).map { menu.menu.getItem(it) }.first { it.title == getString(entry) }
         shadowOf(menu).onMenuItemClickListener.onMenuItemClick(item)
+    }
+
+    /** Picks an entry of the menu and then [file] in Android's file picker. */
+    private fun MainActivity.choose(entry: Int, file: File) {
+        openMenu(entry)
         val picker = shadowOf(this).nextStartedActivity
         shadowOf(this).receiveResult(picker, Activity.RESULT_OK, Intent().setData(Uri.fromFile(file)))
         idle()
@@ -551,5 +555,42 @@ class ScreensTest {
         assertEquals("Melon", main.names()[0])
         main.row(0).performClick()
         assertTrue(main.next<ElementActivity>().findViewById<CheckBox>(R.id.pinned).isChecked)
+    }
+
+    @Test
+    fun `a list is added at once`() {
+        val main = main()
+        main.openMenu(R.string.batch_title)
+        val batch = main.next<BatchActivity>()
+        assertFalse(batch.findViewById<View>(R.id.add).isEnabled)
+        batch.type(R.id.text, "name1 ; 12\nname2 ; 2")
+        assertFalse(batch.findViewById<View>(R.id.add).isEnabled)
+        batch.type(R.id.separator, ";")
+        assertEquals("Add 2 elements", batch.text(R.id.add))
+        batch.tap(R.id.add)
+        assertTrue(batch.isFinishing)
+        assertEquals(fruit.elements + Element("name1", 12) + Element("name2", 2), saved.elements)
+        val list = open<MainActivity>()
+        assertEquals("name1", list.names()[0])
+        assertEquals(View.GONE, list.row(0).findViewById<View>(R.id.element_last).visibility)
+    }
+
+    @Test
+    fun `lines that cannot be added stay in the text`() {
+        Store(app).stats = fruit
+        val batch = open<BatchActivity>()
+        batch.type(R.id.text, "Plum | 7\ncherry | 100\nKiwi")
+        val summary = batch.text(R.id.summary)
+        assertTrue(summary, summary.contains("“Plum”, count 7"))
+        assertTrue(summary, summary.contains("Line 2, “cherry | 100”: name already exists"))
+        assertTrue(summary, summary.contains("Line 3, “Kiwi”: separator not found"))
+        assertEquals(fruit, saved)
+        batch.tap(R.id.add)
+        assertFalse(batch.isFinishing)
+        assertEquals("cherry | 100\nKiwi", batch.text(R.id.text))
+        assertEquals(fruit.elements + Element("Plum", 7), saved.elements)
+        batch.type(R.id.text, "Kiwi | 1")
+        batch.tap(R.id.add)
+        assertEquals(1L, saved.element("Kiwi")!!.count)
     }
 }

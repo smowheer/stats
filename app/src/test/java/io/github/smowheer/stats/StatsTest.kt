@@ -225,4 +225,23 @@ class StatsTest {
             assertEquals(line, 4, assertThrows(FormatException::class.java) { Stats.import(start + line) }.line)
         }
     }
+
+    @Test
+    fun `a list is read with any separator`() {
+        fun read(text: String, separator: String) =
+            readBatch(text, separator, Stats()).map { line -> line.element?.let { it.name to it.count } ?: line.problem }
+        val both = listOf("name one" to 12L, "name2" to 2L)
+        assertEquals(both, read("name one | 12\r\n\r\n name2|2 \n", "|"))
+        assertEquals(both, read("name one | 12\nname2 | 2", " | "))
+        assertEquals(both, read("name one 12\nname2   2", " "))
+        assertEquals(both, read("name one\t12\nname2\t2", "\\t"))
+        assertEquals(both, read("name one\t12\nname2\t2", "\t"))
+        assertEquals(both, read("name one => 12\nname2 => 2", "=>"))
+        assertEquals(listOf("a-b" to 3L), read("a-b - 3", "-"))
+        assertEquals(
+            listOf(Problem.NO_SEPARATOR, Problem.NO_NAME, Problem.NO_COUNT, Problem.NO_COUNT, "a" to 0L, Problem.EXISTS),
+            read("a; 1\n| 1\na | many\na |\na | 0\nA | 5", "|"),
+        )
+        assertEquals(listOf(Problem.NO_SEPARATOR), read("a 1", ""))
+    }
 }

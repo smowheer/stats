@@ -9,7 +9,8 @@ button at the bottom adds it, and all its categories can be chosen on one screen
 subcategories, which apply only to elements with that value.
 
 The app has no internet access. It keeps everything in one plain text file in its private storage, so
-uninstalling the app deletes the data. The menu at the top right exports it to a text file of your own
+uninstalling the app deletes the data. The menu at the top right adds many elements at once from a
+list with lines such as `name | 12`. It also exports the data to a text file of your own
 and imports such a file; [ADR-0002](.rdd/adrs/ADR-0002-one-text-file.md) describes the format. If the phone's own backup is on, Android may include the file
 in it. Android 8.0 or later is required.
 

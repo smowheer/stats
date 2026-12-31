@@ -29,3 +29,4 @@ Proposed
 - [REQ-0009: Record when each count happened](../requirements/REQ-0009-record-times.md)
 - [REQ-0010: Export and import the data](../requirements/REQ-0010-export-import.md)
 - [REQ-0013: Pin elements to the top](../requirements/REQ-0013-pin-elements.md)
+- [REQ-0014: Add many elements from a text list](../requirements/REQ-0014-batch-add.md)
