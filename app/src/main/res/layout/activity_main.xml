@@ -33,6 +33,14 @@
             android:layout_height="48dp"
             android:contentDescription="@string/clear_search"
             android:src="@drawable/ic_clear" />
+
+        <ImageButton
+            android:id="@+id/more"
+            style="?android:attr/borderlessButtonStyle"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:contentDescription="@string/more"
+            android:src="@drawable/ic_more" />
     </LinearLayout>
 
     <LinearLayout

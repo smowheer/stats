@@ -95,7 +95,7 @@ class StatsTest {
             "element\tA\t1\ncounted\ttoday", "element\tA\t0\ncounted\t2026-12-31T09:05+01:00",
         )
         for (text in listOf("", "stats 3\n") + lines.map { "stats 2\n$it\n" }) {
-            assertThrows(IllegalArgumentException::class.java) { Stats.fromText(text) }
+            assertThrows(FormatException::class.java) { Stats.fromText(text) }
         }
     }
 
@@ -121,5 +121,32 @@ class StatsTest {
     fun `names never contain tabs or line breaks`() {
         assertEquals("a b c", clean(" a\tb\n c "))
         assertEquals(listOf("a", "c", "f g"), splitValues("a, c,,f\tg, A"))
+    }
+
+    @Test
+    fun `import accepts text written by hand`() {
+        val text = "\uFEFFstats 2\r\ncategory\tColor\tred\r\n\r\nelement\tApple\t2\tColor\tred\r\n" +
+            "counted\t2026-12-31T18:03:10+01:00\r\nelement\tPlum\t0"
+        assertEquals(
+            Stats(
+                listOf(Category("Color", listOf("red"))),
+                listOf(Element("Apple", 2, mapOf("Color" to "red"), listOf(evening)), Element("Plum")),
+            ),
+            Stats.import(text),
+        )
+        assertEquals(stats, Stats.import(stats.toText()))
+    }
+
+    @Test
+    fun `import names the first wrong line`() {
+        val start = "stats 2\ncategory\tColor\tred\nelement\tApple\t2\tColor\tred\n"
+        fun wrongLine(text: String) = assertThrows(FormatException::class.java) { Stats.import(text) }.line
+        assertEquals(1, wrongLine("just a text"))
+        for (line in listOf(
+            "element\tapple\t1", "element\tPlum\t1\tColor\tblue", "element\tPlum\t1\tSize\tbig", "element\t\t1",
+            "element\tPlum\t-1", "element Plum 1", "category\tcolor\tx", "category\tSize\ta\tA", "category\tSize\ta,b",
+        )) {
+            assertEquals(line, 4, wrongLine("$start$line\nother"))
+        }
     }
 }

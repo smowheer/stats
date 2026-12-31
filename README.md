@@ -7,7 +7,8 @@ defined, such as "Starting letter" with the values a, c, f, and g. If a name doe
 button at the bottom adds it, and all its categories can be chosen on one screen.
 
 The app has no internet access. It keeps everything in one plain text file in its private storage, so
-uninstalling the app deletes the data. If the phone's own backup is on, Android may include the file
+uninstalling the app deletes the data. The menu at the top right exports it to a text file of your own
+and imports such a file; [ADR-0002](.rdd/adrs/ADR-0002-one-text-file.md) describes the format. If the phone's own backup is on, Android may include the file
 in it. Android 8.0 or later is required.
 
 ## Build

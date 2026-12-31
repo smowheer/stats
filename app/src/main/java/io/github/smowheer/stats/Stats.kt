@@ -108,38 +108,79 @@ data class Stats(val categories: List<Category> = emptyList(), val elements: Lis
         /** Written by version 0.1. The same, but without times. */
         private const val OLD_HEADER = "stats 1"
 
-        /** Reads what [toText] wrote. Throws [IllegalArgumentException] for anything else. */
-        fun fromText(text: String): Stats {
+        /** Reads what [toText] wrote. Throws [FormatException] for anything else. */
+        fun fromText(text: String): Stats = read(text) { _, _ -> }
+
+        /**
+         * Reads a file that a person may have written or changed. It also has to fulfill everything the
+         * screens ensure: names are unique, and elements use only values that their categories have.
+         */
+        fun import(text: String): Stats = read(text.removePrefix("\uFEFF")) { before, new ->
+            when (new) {
+                is Category -> {
+                    val values = new.values.map { it.lowercase(Locale.ROOT) }
+                    before.category(new.name) == null && isClean(new.name) &&
+                        new.values.all { isClean(it) && ',' !in it } && values.distinct() == values
+                }
+                is Element -> before.element(new.name) == null && isClean(new.name) &&
+                    new.values.all { (category, value) ->
+                        before.categories.any { it.name == category && value in it.values }
+                    }
+                else -> true
+            }.let { require(it) }
+        }
+
+        private fun isClean(text: String) = text.isNotEmpty() && text == clean(text)
+
+        /** Calls [check] with the data so far and each new category or element. It throws to refuse it. */
+        private fun read(text: String, check: (Stats, Any) -> Unit): Stats {
             val lines = text.lines()
-            require(lines.first() == HEADER || lines.first() == OLD_HEADER) { "Unknown format" }
+            if (lines.first() != HEADER && lines.first() != OLD_HEADER) throw FormatException(1)
             val categories = mutableListOf<Category>()
             val elements = mutableListOf<Element>()
             var times = mutableListOf<OffsetDateTime>()
-            for (line in lines.drop(1).filter { it.isNotEmpty() }) {
+            val soFar = Stats(categories, elements)
+            lines.forEachIndexed { index, line ->
+                if (index == 0 || line.isBlank()) return@forEachIndexed
                 val parts = line.split('\t')
-                when {
-                    parts[0] == "category" && parts.size >= 2 -> categories += Category(parts[1], parts.drop(2))
-                    parts[0] == "element" && parts.size >= 3 && parts.size % 2 == 1 -> {
-                        // The lines that follow add to this element's times.
-                        times = mutableListOf()
-                        val values = parts.drop(3).chunked(2).associate { it[0] to it[1] }
-                        elements += Element(parts[1], parts[2].toLong(), values, times)
+                try {
+                    when (parts[0]) {
+                        "category" -> {
+                            require(parts.size >= 2)
+                            val category = Category(parts[1], parts.drop(2))
+                            check(soFar, category)
+                            categories += category
+                        }
+                        "element" -> {
+                            require(parts.size >= 3 && parts.size % 2 == 1)
+                            // The lines that follow add to this element's times.
+                            times = mutableListOf()
+                            val values = parts.drop(3).chunked(2).associate { it[0] to it[1] }
+                            val element = Element(parts[1], parts[2].toLong(), values, times)
+                            require(element.count >= 0)
+                            check(soFar, element)
+                            elements += element
+                        }
+                        "counted" -> {
+                            require(parts.size == 2 && elements.isNotEmpty())
+                            times += OffsetDateTime.parse(parts[1])
+                            require(times.size <= elements.last().count)
+                        }
+                        else -> throw IllegalArgumentException()
                     }
-                    parts[0] == "counted" && parts.size == 2 && elements.isNotEmpty() -> times += time(parts[1])
-                    else -> throw IllegalArgumentException("Unknown line")
+                } catch (_: IllegalArgumentException) {
+                    throw FormatException(index + 1)
+                } catch (_: DateTimeParseException) {
+                    throw FormatException(index + 1)
                 }
             }
-            require(elements.all { it.count >= it.times.size }) { "More times than counts" }
-            return Stats(categories, elements)
-        }
-
-        private fun time(text: String): OffsetDateTime = try {
-            OffsetDateTime.parse(text)
-        } catch (e: DateTimeParseException) {
-            throw IllegalArgumentException("Unknown time", e)
+            return soFar
         }
     }
 }
+
+/** The text is not in the format of ADR-0002. [line] is the first wrong line, counted from 1. */
+class FormatException(val line: Int) : Exception("Line $line")
 
 /** Names and values are single lines without tabs, because the file uses both to separate them. */
 fun clean(text: CharSequence): String = text.replace(Regex("\\s+"), " ").trim()

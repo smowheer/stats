@@ -28,9 +28,14 @@ pairs of category and value. The times of its counts follow it, one per line and
 the local time of the phone with its offset from UTC. Every change writes the complete file to a new copy, which then replaces
 the old one.
 
+Export writes the same text to a file that the user chooses with Android's own file picker, and import
+reads it. Import checks more strictly than opening the app's own file, because a person may have
+written or changed the text.
+
 ## Consequences
 
-- A person can read the file, and a spreadsheet can open it.
+- A person can read an exported file, and a spreadsheet can open it.
+- The file picker needs no permission, and also reaches cloud storage that the user has set up.
 - A change is saved completely or not at all, also when many elements change.
 - Every tap writes the whole file. That is fine for about a thousand elements and some
   ten thousand counts. With many more, the times should move to a file that only grows.
@@ -51,3 +56,4 @@ the old one.
 - [REQ-0008: Keep the data on the phone as plain text](../requirements/REQ-0008-plain-text-on-phone.md)
 - [REQ-0005: Define and change categories](../requirements/REQ-0005-define-categories.md)
 - [REQ-0009: Record when each count happened](../requirements/REQ-0009-record-times.md)
+- [REQ-0010: Export and import the data](../requirements/REQ-0010-export-import.md)

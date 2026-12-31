@@ -34,9 +34,6 @@ class ElementActivity : Activity() {
             count.setText(element.count.toString())
         } else {
             name.setText(intent.getStringExtra(NEW_NAME))
-            intent.getBundleExtra(VALUES)?.let { values ->
-                for (category in values.keySet()) values.getString(category)?.let { chosen[category] = it }
-            }
             if (name.text.isEmpty()) name.requestFocus()
         }
         savedInstanceState?.getBundle(VALUES)?.let { values ->
@@ -142,7 +139,7 @@ class ElementActivity : Activity() {
     companion object {
         const val OLD_NAME = "old_name"
         const val NEW_NAME = "new_name"
-        const val VALUES = "values"
+        private const val VALUES = "values"
     }
 }
 

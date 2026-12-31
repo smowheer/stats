@@ -2,8 +2,10 @@ package io.github.smowheer.stats
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
@@ -14,7 +16,12 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ListView
+import android.widget.PopupMenu
 import android.widget.TextView
+import android.widget.Toast
+import java.io.ByteArrayOutputStream
+import java.io.IOException
+import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.temporal.ChronoUnit
 
@@ -53,13 +60,20 @@ class MainActivity : Activity() {
             startActivity(Intent(this, CategoriesActivity::class.java))
         }
         findViewById<View>(R.id.add).setOnClickListener { addElement() }
+        findViewById<View>(R.id.more).setOnClickListener { button ->
+            PopupMenu(this, button).apply {
+                menu.add(0, EXPORT, 0, R.string.export_file)
+                menu.add(0, IMPORT, 1, R.string.import_file)
+                setOnMenuItemClickListener { chooseFile(it.itemId) }
+            }.show()
+        }
     }
 
     override fun onResume() {
         super.onResume()
         try {
             store = Store(this)
-        } catch (_: IllegalArgumentException) {
+        } catch (_: FormatException) {
             AlertDialog.Builder(this)
                 .setMessage(R.string.unreadable)
                 .setPositiveButton(R.string.close) { _, _ -> finish() }
@@ -113,13 +127,89 @@ class MainActivity : Activity() {
 
     private fun addElement() {
         val query = clean(search.text)
-        val values = Bundle()
-        for ((category, selected) in filters) selected.singleOrNull()?.let { values.putString(category, it) }
         startActivity(
             Intent(this, ElementActivity::class.java)
-                .putExtra(ElementActivity.NEW_NAME, if (isNew(query)) query else "")
-                .putExtra(ElementActivity.VALUES, values),
+                .putExtra(ElementActivity.NEW_NAME, if (isNew(query)) query else ""),
         )
+    }
+
+    /** Opens Android's file picker. The answer arrives in [onActivityResult]. */
+    private fun chooseFile(request: Int): Boolean {
+        val picker = if (request == EXPORT) {
+            Intent(Intent.ACTION_CREATE_DOCUMENT).setType("text/plain")
+                .putExtra(Intent.EXTRA_TITLE, "stats-${LocalDate.now()}.txt")
+        } else {
+            // Not every app that offers files knows that a .txt file is text.
+            Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*")
+        }
+        try {
+            startActivityForResult(picker.addCategory(Intent.CATEGORY_OPENABLE), request)
+        } catch (_: ActivityNotFoundException) {
+            tell(getString(R.string.no_picker))
+        }
+        return true
+    }
+
+    override fun onActivityResult(request: Int, result: Int, data: Intent?) {
+        super.onActivityResult(request, result, data)
+        val file = data?.data
+        if (result != RESULT_OK || file == null) return
+        // Android may have closed the app while the picker was open.
+        if (!::store.isInitialized) store = Store(this)
+        try {
+            if (request == EXPORT) exportTo(file) else importFrom(file)
+        } catch (_: IOException) {
+            tell(getString(R.string.file_failed))
+        } catch (_: SecurityException) {
+            tell(getString(R.string.file_failed))
+        }
+    }
+
+    private fun exportTo(file: Uri) {
+        // "wt" also empties an existing file that was longer.
+        val out = contentResolver.openOutputStream(file, "wt") ?: throw IOException()
+        out.use { it.write(store.stats.toText().toByteArray()) }
+        Toast.makeText(this, R.string.exported, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun importFrom(file: Uri) {
+        val text = (contentResolver.openInputStream(file) ?: throw IOException()).use { input ->
+            val bytes = ByteArrayOutputStream()
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val read = input.read(buffer)
+                if (read < 0) break
+                bytes.write(buffer, 0, read)
+                // Someone picked a video or the like.
+                if (bytes.size() > MAX_IMPORT) return tell(getString(R.string.import_wrong, 1))
+            }
+            bytes.toString("UTF-8")
+        }
+        val new = try {
+            Stats.import(text)
+        } catch (e: FormatException) {
+            return tell(getString(R.string.import_wrong, e.line))
+        }
+        val old = store.stats
+        AlertDialog.Builder(this)
+            .setTitle(R.string.import_title)
+            .setMessage(
+                getString(
+                    R.string.import_question,
+                    old.elements.size, old.categories.size, new.elements.size, new.categories.size,
+                ),
+            )
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.replace) { _, _ ->
+                store.stats = new
+                dropOldFilters()
+                refresh()
+            }
+            .show()
+    }
+
+    private fun tell(message: String) {
+        AlertDialog.Builder(this).setMessage(message).setPositiveButton(R.string.close, null).show()
     }
 
     private fun chooseFilters() {
@@ -186,5 +276,8 @@ class MainActivity : Activity() {
 
     private companion object {
         const val SORT = "sort"
+        const val EXPORT = 1
+        const val IMPORT = 2
+        const val MAX_IMPORT = 20_000_000
     }
 }

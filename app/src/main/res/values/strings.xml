@@ -46,5 +46,15 @@
     <string name="error_value_exists">This value already exists</string>
     <string name="error_count">Enter a whole number</string>
     <string name="unreadable">The saved data can’t be read. The file was left unchanged, so nothing is lost. A newer version of the app may be able to read it.</string>
+    <string name="more">More</string>
+    <string name="export_file">Export to a file</string>
+    <string name="import_file">Import a file</string>
+    <string name="exported">Exported</string>
+    <string name="import_title">Replace all data?</string>
+    <string name="import_question">Now in the app: %1$d elements, %2$d categories.\nIn the file: %3$d elements, %4$d categories.\n\nThe file replaces everything in the app. This can’t be undone, unless you export first.</string>
+    <string name="replace">Replace</string>
+    <string name="import_wrong">This file can’t be imported. Line %1$d doesn’t follow the format. Nothing was changed.</string>
+    <string name="file_failed">The file couldn’t be opened or saved. The data in the app is unchanged.</string>
+    <string name="no_picker">This phone has no app to choose a file with.</string>
     <string name="close">Close</string>
 </resources>

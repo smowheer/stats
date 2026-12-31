@@ -19,9 +19,9 @@ Proposed
 - AC-5: Removing a value or a category keeps the elements and their counts, and only takes that value from them.
 - AC-6: Before removing a value that elements use, the app says how many elements are affected, and can be stopped.
 
-## Open questions
+## Out of scope
 
-- Is one value per category enough, or must an element be able to have several, such as a color that is both "red" and "blue"?
+- Several values of one category for the same element. The values of a category exclude each other. If something does not fit that, the user adds another category for it.
 
 ## Verification
 

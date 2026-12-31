@@ -5,6 +5,7 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
@@ -25,6 +26,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowAlertDialog
+import org.robolectric.shadows.ShadowPopupMenu
 import java.io.File
 import java.time.OffsetDateTime
 
@@ -216,15 +218,13 @@ class ScreensTest {
     }
 
     @Test
-    fun `a new element starts with the filtered value`() {
+    fun `a new element starts without values, also when filtered`() {
         val main = main()
         main.tap(R.id.filter)
         val groups = dialog().findViewById<View>(R.id.groups)
         tapChip(groups, "red")
-        tapChip(groups, "small")
-        tapChip(groups, "big")
         main.tap(R.id.add)
-        assertEquals(listOf("red"), main.next<ElementActivity>().selected())
+        assertEquals(emptyList<String>(), main.next<ElementActivity>().selected())
     }
 
     @Test
@@ -314,6 +314,58 @@ class ScreensTest {
         assertNotNull(saved.element("Cherry"))
         press(AlertDialog.BUTTON_POSITIVE)
         assertNull(saved.element("Cherry"))
+    }
+
+    /** Picks an entry of the menu and then [file] in Android's file picker. */
+    private fun MainActivity.choose(entry: Int, file: File) {
+        tap(R.id.more)
+        val menu = ShadowPopupMenu.getLatestPopupMenu()
+        val item = (0 until menu.menu.size()).map { menu.menu.getItem(it) }.first { it.title == getString(entry) }
+        shadowOf(menu).onMenuItemClickListener.onMenuItemClick(item)
+        val picker = shadowOf(this).nextStartedActivity
+        shadowOf(this).receiveResult(picker, Activity.RESULT_OK, Intent().setData(Uri.fromFile(file)))
+        idle()
+    }
+
+    @Test
+    fun `an exported file brings everything back`() {
+        val file = File(app.cacheDir, "export.txt").apply { writeText("older and longer ".repeat(100)) }
+        val main = main()
+        main.choose(R.string.export_file, file)
+        assertEquals(fruit.toText(), file.readText())
+        Store(app).stats = Stats()
+        val empty = open<MainActivity>()
+        empty.choose(R.string.import_file, file)
+        press(AlertDialog.BUTTON_POSITIVE)
+        assertEquals(fruit, saved)
+        assertEquals(listOf("Cherry", "Melon", "Box"), empty.names())
+    }
+
+    @Test
+    fun `import asks before it replaces the data`() {
+        val file = File(app.cacheDir, "import.txt").apply { writeText("stats 2\nelement\tPlum\t7") }
+        val main = main()
+        main.choose(R.string.import_file, file)
+        val question = shadowOf(dialog()).message
+        assertTrue(question.contains("3 elements, 2 categories") && question.contains("1 elements, 0 categories"))
+        press(AlertDialog.BUTTON_NEGATIVE)
+        assertEquals(fruit, saved)
+        main.choose(R.string.import_file, file)
+        press(AlertDialog.BUTTON_POSITIVE)
+        assertEquals(listOf(Element("Plum", 7)), saved.elements)
+        assertEquals(listOf("Plum"), main.names())
+    }
+
+    @Test
+    fun `a file with a mistake is not imported`() {
+        val file = File(app.cacheDir, "wrong.txt").apply { writeText("stats 2\nelement\tPlum\tmany") }
+        val main = main()
+        main.choose(R.string.import_file, file)
+        assertTrue(shadowOf(dialog()).message.contains("Line 2"))
+        press(AlertDialog.BUTTON_POSITIVE)
+        assertEquals(fruit, saved)
+        main.choose(R.string.import_file, File(app.cacheDir, "missing.txt"))
+        assertEquals(app.getString(R.string.file_failed), shadowOf(dialog()).message)
     }
 
     @Test
