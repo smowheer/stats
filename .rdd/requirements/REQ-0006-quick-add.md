@@ -13,7 +13,7 @@ Proposed
 ## Acceptance criteria
 
 - AC-1: Searching for a name that does not exist offers to add an element with that name.
-- AC-2: The screen for a new element shows all categories with all their values, and one tap selects a value.
+- AC-2: The screen for a new element shows all categories that apply to it with all their values, and one tap selects a value.
 - AC-3: The app never chooses a value by itself. A new element has none until the user taps one, also when the list is filtered.
 - AC-4: Several similar elements can be added in a row: with "Save, add next", the values the user tapped stay for the next one.
 - AC-5: A missing value can be added to a category without leaving the screen.

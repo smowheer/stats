@@ -60,40 +60,41 @@ class ElementActivity : Activity() {
         groups.removeAllViews()
         findViewById<View>(R.id.no_categories).visibility =
             if (store.stats.categories.isEmpty()) View.VISIBLE else View.GONE
-        for (category in store.stats.categories) showValues(addChipGroup(groups, category.name), category.name)
+        for (category in store.stats.applicable(chosen)) showValues(addChipGroup(groups, category.title), category)
     }
 
-    private fun showValues(chips: ViewGroup, category: String) {
-        chips.removeAllViews()
-        for (value in store.stats.category(category)!!.values) {
-            addChip(chips, value, chosen[category] == value) { now ->
-                if (now) chosen[category] = value else chosen.remove(category)
-                chips.post { showValues(chips, category) }
+    private fun showValues(chips: ViewGroup, category: Category) {
+        for (value in category.values) {
+            addChip(chips, value, chosen[category.name] == value) { now ->
+                if (now) chosen[category.name] = value else chosen.remove(category.name)
+                // Another value may bring other subcategories.
+                chips.post { showCategories() }
             }
         }
         val add = layoutInflater.inflate(R.layout.chip_add, chips, false)
-        add.contentDescription = getString(R.string.new_value_title, category)
-        add.setOnClickListener { askNewValue(chips, category) }
+        add.contentDescription = getString(R.string.new_value_title, category.name)
+        add.setOnClickListener { askNewValue(category.name) }
         chips.addView(add)
     }
 
-    private fun askNewValue(chips: ViewGroup, category: String) {
+    private fun askNewValue(name: String) {
         val view = layoutInflater.inflate(R.layout.dialog_value, null)
         AlertDialog.Builder(this)
-            .setTitle(getString(R.string.new_value_title, category))
+            .setTitle(getString(R.string.new_value_title, name))
             .setView(view)
             .setNegativeButton(R.string.cancel, null)
             .setPositiveButton(R.string.add) { _, _ ->
-                val existing = store.stats.category(category)!!.values
+                val category = store.stats.category(name)!!
                 val typed = splitValues(view.findViewById<EditText>(R.id.value).text)
-                val new = typed.filter { value -> existing.none { same(it, value) } }
+                val new = typed.filter { value -> category.values.none { same(it, value) } }
                 if (new.isNotEmpty()) {
-                    store.stats = store.stats.saveCategory(category, category, existing.map { it to it } + new.map { null to it })
+                    val values = category.values.map { it to it } + new.map { null to it }
+                    store.stats = store.stats.saveCategory(name, name, values, category.parent)
                 }
                 typed.firstOrNull()?.let { value ->
-                    chosen[category] = store.stats.category(category)!!.values.first { same(it, value) }
+                    chosen[name] = store.stats.category(name)!!.values.first { same(it, value) }
                 }
-                showValues(chips, category)
+                showCategories()
             }
             .show()
     }

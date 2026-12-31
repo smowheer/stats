@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Looper
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
@@ -25,6 +26,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowAlertDialog
 import org.robolectric.shadows.ShadowPopupMenu
 import java.io.File
@@ -391,5 +393,123 @@ class ScreensTest {
         val main = main()
         main.row(main.names().indexOf(name)).performClick()
         return main.next()
+    }
+
+    private fun editCategory(name: String?) =
+        open<CategoryActivity>(Intent(app, CategoryActivity::class.java).putExtra(CategoryActivity.OLD_NAME, name))
+
+    private fun CategoryActivity.valueRow(at: Int) = findViewById<ViewGroup>(R.id.value_list).getChildAt(at)
+
+    @Test
+    fun `a value is inserted between two others`() {
+        Store(app).stats = fruit
+        val category = editCategory("Color")
+        category.valueRow(0).findViewById<View>(R.id.insert).performClick()
+        category.valueRow(1).findViewById<EditText>(R.id.value).setText("orange, pink")
+        category.tap(R.id.save)
+        assertEquals(listOf("red", "orange", "pink", "green"), saved.categories[0].values)
+        assertEquals(fruit.elements, saved.elements)
+        val screen = open<ElementActivity>()
+        assertEquals(listOf("red", "orange", "pink", "green"), chips(screen.window.decorView).map { it.text }.take(4))
+    }
+
+    @Test
+    fun `values are reordered by dragging`() {
+        Store(app).stats = fruit.saveCategory("Color", "Color", listOf("red" to "red", "green" to "green", null to "blue"), null)
+        val category = editCategory("Color")
+        val row = category.valueRow(2)
+        val handle = row.findViewById<View>(R.id.drag)
+        val list = category.findViewById<View>(R.id.value_list)
+        fun touch(action: Int, y: Float) {
+            val place = IntArray(2).also { list.getLocationOnScreen(it) }
+            // Without a parent offset, the raw position is the position given here.
+            val event = MotionEvent.obtain(0, 0, action, 0f, place[1] + y, 0)
+            handle.dispatchTouchEvent(event)
+            idle()
+        }
+        assertTrue(row.height > 0)
+        touch(MotionEvent.ACTION_DOWN, row.height * 2.5f)
+        touch(MotionEvent.ACTION_MOVE, row.height * 2.2f)
+        assertEquals(row, category.valueRow(2))
+        touch(MotionEvent.ACTION_MOVE, row.height * 1.4f)
+        assertEquals(row, category.valueRow(1))
+        touch(MotionEvent.ACTION_MOVE, row.height * 1.4f)
+        assertEquals(row, category.valueRow(1))
+        touch(MotionEvent.ACTION_MOVE, row.height * 0.4f)
+        touch(MotionEvent.ACTION_MOVE, row.height * 1.6f)
+        touch(MotionEvent.ACTION_UP, row.height * 1.6f)
+        category.tap(R.id.save)
+        assertEquals(listOf("red", "blue", "green"), saved.categories[0].values)
+        assertEquals(fruit.elements, saved.elements)
+    }
+
+    @Test
+    fun `a category is limited to one value of another`() {
+        Store(app).stats = fruit
+        val category = editCategory(null)
+        category.type(R.id.name, "Shade")
+        category.type(R.id.new_values, "light, dark")
+        category.tap(R.id.applies_to)
+        val choices = dialog().listView
+        assertEquals(
+            listOf("all elements", "only Color: red", "only Color: green", "only Size: small", "only Size: big"),
+            List(choices.adapter.count) { choices.adapter.getItem(it) },
+        )
+        shadowOf(choices).performItemClick(1)
+        idle()
+        category.tap(R.id.save)
+        assertEquals(Category("Shade", listOf("light", "dark"), Parent("Color", "red")), saved.categories[1])
+        val rows = open<CategoriesActivity>().findViewById<ViewGroup>(R.id.category_list)
+        assertEquals("red › Shade", rows.getChildAt(1).findViewById<TextView>(R.id.category_name).text)
+        assertTrue(rows.getChildAt(1).paddingStart > rows.getChildAt(0).paddingStart)
+    }
+
+    @Test
+    fun `subcategories appear with their value`() {
+        val shade = Category("Shade", listOf("light", "dark"), Parent("Color", "red"))
+        Store(app).stats = fruit.copy(categories = listOf(fruit.categories[0], shade, fruit.categories[1]))
+        val screen = open<ElementActivity>()
+        fun shown() = chips(screen.window.decorView).any { it.text == "dark" }
+        screen.type(R.id.name, "Plum")
+        assertFalse(shown())
+        tapChip(screen.window.decorView, "red")
+        assertTrue(shown())
+        tapChip(screen.window.decorView, "dark")
+        screen.tap(R.id.second)
+        assertEquals(mapOf("Color" to "red", "Shade" to "dark"), saved.element("Plum")!!.values)
+        screen.type(R.id.name, "Kiwi")
+        tapChip(screen.window.decorView, "green")
+        assertFalse(shown())
+        screen.tap(R.id.save)
+        assertEquals(mapOf("Color" to "green"), saved.element("Kiwi")!!.values)
+    }
+
+    @Test
+    fun `what has subcategories is not removed`() {
+        val shade = Category("Shade", listOf("light", "dark"), Parent("Color", "red"))
+        val stats = fruit.copy(categories = listOf(fruit.categories[0], shade))
+        Store(app).stats = stats
+        val category = editCategory("Color")
+        category.tap(R.id.delete)
+        assertTrue(shadowOf(dialog()).message.contains("Shade"))
+        press(AlertDialog.BUTTON_POSITIVE)
+        category.valueRow(0).findViewById<View>(R.id.remove).performClick()
+        assertTrue(shadowOf(dialog()).message.startsWith("“red”"))
+        press(AlertDialog.BUTTON_POSITIVE)
+        assertEquals(2, category.findViewById<ViewGroup>(R.id.value_list).childCount)
+        assertEquals(stats, saved)
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // Measures text like a phone does.
+    fun `the list shows all values in full`() {
+        val names = List(9) { "Category $it" }
+        val values = names.associateWith { "a rather long value of $it" }
+        val main = main(Stats(names.map { Category(it, listOf(values.getValue(it))) }, listOf(Element("Plum", 0, values))))
+        val text = main.findViewById<ListView>(R.id.elements).getChildAt(0).findViewById<TextView>(R.id.element_values)
+        assertEquals(names.joinToString("  ·  ") { values.getValue(it) }, text.text.toString())
+        assertTrue(text.lineCount > 1)
+        assertTrue(text.height >= text.layout.height)
+        assertTrue((0 until text.lineCount).all { text.layout.getEllipsisCount(it) == 0 })
     }
 }

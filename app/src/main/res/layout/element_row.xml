@@ -5,6 +5,7 @@
     android:layout_height="wrap_content"
     android:background="?android:attr/selectableItemBackground"
     android:gravity="center_vertical"
+    android:orientation="vertical"
     android:minHeight="68dp"
     android:paddingStart="16dp"
     android:paddingTop="6dp"
@@ -12,58 +13,58 @@
     android:paddingBottom="6dp">
 
     <LinearLayout
-        android:layout_width="0dp"
-        android:layout_weight="1"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical">
+        android:gravity="center_vertical">
 
         <TextView
             android:id="@+id/element_name"
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
+            android:layout_weight="1"
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:maxLines="2"
             android:textColor="?android:attr/textColorPrimary"
             android:textSize="18sp" />
 
+        <Button
+            android:id="@+id/minus"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="@drawable/button_minus"
+            android:stateListAnimator="@null"
+            android:text="−"
+            android:textColor="@color/on_idle"
+            android:textSize="22sp" />
+
         <TextView
-            android:id="@+id/element_values"
-            android:layout_width="match_parent"
+            android:id="@+id/element_count"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:textSize="13sp" />
+            android:gravity="center"
+            android:minWidth="52dp"
+            android:paddingStart="6dp"
+            android:paddingEnd="6dp"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/plus"
+            android:layout_width="68dp"
+            android:layout_height="56dp"
+            android:background="@drawable/button_plus"
+            android:stateListAnimator="@null"
+            android:text="+"
+            android:textColor="@color/on_accent"
+            android:textSize="28sp" />
     </LinearLayout>
 
-    <Button
-        android:id="@+id/minus"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:background="@drawable/button_minus"
-        android:stateListAnimator="@null"
-        android:text="−"
-        android:textColor="@color/on_idle"
-        android:textSize="22sp" />
-
     <TextView
-        android:id="@+id/element_count"
-        android:layout_width="wrap_content"
+        android:id="@+id/element_values"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center"
-        android:minWidth="52dp"
-        android:paddingStart="6dp"
-        android:paddingEnd="6dp"
-        android:textColor="?android:attr/textColorPrimary"
-        android:textSize="20sp"
-        android:textStyle="bold" />
-
-    <Button
-        android:id="@+id/plus"
-        android:layout_width="68dp"
-        android:layout_height="56dp"
-        android:background="@drawable/button_plus"
-        android:stateListAnimator="@null"
-        android:text="+"
-        android:textColor="@color/on_accent"
-        android:textSize="28sp" />
+        android:paddingTop="2dp"
+        android:paddingBottom="4dp"
+        android:textSize="13sp" />
 </LinearLayout>

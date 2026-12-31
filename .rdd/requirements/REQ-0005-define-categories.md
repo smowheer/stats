@@ -18,6 +18,10 @@ Proposed
 - AC-4: Renaming a value changes it in every element that has it.
 - AC-5: Removing a value or a category keeps the elements and their counts, and only takes that value from them.
 - AC-6: Before removing a value that elements use, the app says how many elements are affected, and can be stopped.
+- AC-7: A new value can be inserted at any place between the existing values, such as "a.1" between "a" and "b".
+- AC-8: The order of the values can be changed by dragging them.
+- AC-9: Inserting and reordering values changes no element.
+- AC-10: The app shows the values in this order wherever they can be chosen.
 
 ## Out of scope
 
@@ -31,3 +35,8 @@ Proposed
 - AC-4: Test `renaming a category and a value updates the elements` in [model tests](../../app/src/test/java/io/github/smowheer/stats/StatsTest.kt)
 - AC-5: Test `removing a value or a category keeps elements and counts` in [model tests](../../app/src/test/java/io/github/smowheer/stats/StatsTest.kt)
 - AC-6: Test `removing a used value asks first` in [screen tests](../../app/src/test/java/io/github/smowheer/stats/ScreensTest.kt)
+- AC-7: Test `a value is inserted between two others` in [screen tests](../../app/src/test/java/io/github/smowheer/stats/ScreensTest.kt)
+- AC-8: Test `values are reordered by dragging` in [screen tests](../../app/src/test/java/io/github/smowheer/stats/ScreensTest.kt)
+- AC-9: Test `a value is inserted between two others` in [screen tests](../../app/src/test/java/io/github/smowheer/stats/ScreensTest.kt)
+- AC-9: Test `values are reordered by dragging` in [screen tests](../../app/src/test/java/io/github/smowheer/stats/ScreensTest.kt)
+- AC-10: Test `a value is inserted between two others` in [screen tests](../../app/src/test/java/io/github/smowheer/stats/ScreensTest.kt)

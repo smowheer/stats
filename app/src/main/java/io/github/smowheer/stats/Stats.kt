@@ -6,8 +6,16 @@ import java.time.OffsetDateTime
 import java.time.format.DateTimeParseException
 import java.util.Locale
 
-/** Something the user defined to describe elements with, such as "Color" with "red" and "green". */
-data class Category(val name: String, val values: List<String>)
+/**
+ * Something the user defined to describe elements with, such as "Color" with "red" and "green". With a
+ * [parent] it is a subcategory, and applies only to elements that have this value.
+ */
+data class Category(val name: String, val values: List<String>, val parent: Parent? = null) {
+    val title: String get() = if (parent == null) name else "${parent.value} › $name"
+}
+
+/** One [value] of the category called [category]. */
+data class Parent(val category: String, val value: String)
 
 /**
  * Something that is counted. [values] maps the name of a category to the value chosen in it. [times] are
@@ -29,12 +37,36 @@ enum class Sort { COUNT, NAME }
 /** Selected values by category name. A null value selects the elements without a value. */
 typealias Filters = Map<String, Set<String?>>
 
-/** All the data of the app. Every change returns a new copy. */
+/** All the data of the app. Every change returns a new copy. Subcategories follow their parent. */
 data class Stats(val categories: List<Category> = emptyList(), val elements: List<Element> = emptyList()) {
 
     fun element(name: String): Element? = elements.find { same(it.name, name) }
 
     fun category(name: String): Category? = categories.find { same(it.name, name) }
+
+    /** The categories that apply to an element with [values]. */
+    fun applicable(values: Map<String, String>): List<Category> {
+        val names = mutableSetOf<String>()
+        return categories.filter { category ->
+            val parent = category.parent
+            val applies = parent == null || (parent.category in names && values[parent.category] == parent.value)
+            if (applies) names += category.name
+            applies
+        }
+    }
+
+    fun subcategories(name: String): List<Category> = categories.filter { it.parent?.category == name }
+
+    /** How deep a subcategory is nested. 0 for a category that applies to all elements. */
+    fun depth(category: Category): Int = category.parent?.let { depth(category(it.category)!!) + 1 } ?: 0
+
+    /** What the category called [name] can belong to: every value, except its own and those below it. */
+    fun possibleParents(name: String?): List<Parent> {
+        val below = mutableSetOf<String>()
+        return categories.filter { category ->
+            (category.name != name && category.parent?.category !in below).also { if (!it) below += category.name }
+        }.flatMap { category -> category.values.map { Parent(category.name, it) } }
+    }
 
     fun find(query: String, filters: Filters, sort: Sort): List<Element> {
         val wanted = searchable(query)
@@ -43,9 +75,14 @@ data class Stats(val categories: List<Category> = emptyList(), val elements: Lis
         return elements
             .filter { element ->
                 searchable(element.name).contains(wanted) &&
-                    filters.all { (category, values) -> values.isEmpty() || element.values[category] in values }
+                    filters.all { (category, values) -> values.isEmpty() || matches(element, category, values) }
             }
             .sortedWith(if (sort == Sort.NAME) byName else compareByDescending<Element> { it.count }.then(byName))
+    }
+
+    private fun matches(element: Element, category: String, wanted: Set<String?>): Boolean {
+        val value = element.values[category]
+        return value in wanted && (value != null || applicable(element.values).any { it.name == category })
     }
 
     fun countUp(name: String, at: OffsetDateTime): Stats =
@@ -58,30 +95,59 @@ data class Stats(val categories: List<Category> = emptyList(), val elements: Lis
     private fun change(name: String, change: (Element) -> Element): Stats =
         copy(elements = elements.map { if (it.name == name) change(it) else it })
 
-    /** Adds [element], or replaces the one called [old]. */
-    fun save(old: String?, element: Element): Stats = copy(
-        elements = if (old == null) elements + element else elements.map { if (it.name == old) element else it },
-    )
+    /** Adds [element], or replaces the one called [old]. Values that don't apply to it are dropped. */
+    fun save(old: String?, element: Element): Stats {
+        val new = onlyApplicable(element)
+        return copy(elements = if (old == null) elements + new else elements.map { if (it.name == old) new else it })
+    }
+
+    private fun onlyApplicable(element: Element): Element {
+        val names = applicable(element.values).map { it.name }
+        return element.copy(values = element.values.filterKeys { it in names })
+    }
 
     fun deleteElement(name: String): Stats = copy(elements = elements.filter { it.name != name })
 
     /**
      * Adds a category, or replaces the one called [old]. Each entry of [values] is a value's old name,
-     * or null for a new value, and its new name. Elements follow renamed values and lose removed ones.
+     * or null for a new value, and its new name. Elements and subcategories follow renamed values.
+     * Elements lose removed ones. A value with subcategories must not be removed.
      */
-    fun saveCategory(old: String?, name: String, values: List<Pair<String?, String>>): Stats {
-        val category = Category(name, values.map { it.second })
-        if (old == null) return copy(categories = categories + category)
+    fun saveCategory(old: String?, name: String, values: List<Pair<String?, String>>, parent: Parent?): Stats {
+        val category = Category(name, values.map { it.second }, parent)
+        if (old == null) return copy(categories = inOrder(categories + category))
         val renamed = values.mapNotNull { (from, to) -> from?.let { it to to } }.toMap()
-        return Stats(
-            categories.map { if (it.name == old) category else it },
+        val new = Stats(
+            inOrder(
+                categories.map {
+                    when {
+                        it.name == old -> category
+                        it.parent?.category == old -> it.copy(parent = Parent(name, renamed.getValue(it.parent.value)))
+                        else -> it
+                    }
+                },
+            ),
             elements.map { element ->
                 val value = element.values[old]?.let { renamed[it] }
                 val others = element.values - old
                 element.copy(values = if (value == null) others else others + (name to value))
             },
         )
+        // The category may now belong to another value, so it no longer applies to every element that had it.
+        return new.copy(elements = new.elements.map { new.onlyApplicable(it) })
     }
+
+    /** Puts subcategories after the category they belong to, in the order of its values. */
+    private fun inOrder(all: List<Category>): List<Category> {
+        fun withSubcategories(category: Category): List<Category> =
+            listOf(category) + all.filter { it.parent?.category == category.name }
+                .sortedBy { category.values.indexOf(it.parent!!.value) }.flatMap { withSubcategories(it) }
+        return all.filter { it.parent == null }.flatMap { withSubcategories(it) }
+    }
+
+    /** How many elements have fewer values than in [before]. */
+    fun elementsWithLosses(before: Stats): Int =
+        elements.zip(before.elements).count { (new, old) -> new.values.size < old.values.size }
 
     fun deleteCategory(name: String): Stats = Stats(
         categories.filter { it.name != name },
@@ -92,7 +158,10 @@ data class Stats(val categories: List<Category> = emptyList(), val elements: Lis
     fun toText(): String = buildString {
         fun line(parts: List<String>) = append(parts.joinToString("\t")).append('\n')
         line(listOf(HEADER))
-        categories.forEach { line(listOf("category", it.name) + it.values) }
+        categories.forEach { category ->
+            val start = category.parent?.let { listOf("subcategory", it.category, it.value) } ?: listOf("category")
+            line(start + category.name + category.values)
+        }
         elements.forEach { element ->
             line(
                 listOf("element", element.name, element.count.toString()) +
@@ -103,10 +172,10 @@ data class Stats(val categories: List<Category> = emptyList(), val elements: Lis
     }
 
     companion object {
-        private const val HEADER = "stats 2"
+        private const val HEADER = "stats 3"
 
-        /** Written by version 0.1. The same, but without times. */
-        private const val OLD_HEADER = "stats 1"
+        /** Older versions had no times (1) and no subcategories (2). The rest is the same. */
+        private val OLD_HEADERS = listOf("stats 1", "stats 2")
 
         /** Reads what [toText] wrote. Throws [FormatException] for anything else. */
         fun fromText(text: String): Stats = read(text) { _, _ -> }
@@ -123,8 +192,8 @@ data class Stats(val categories: List<Category> = emptyList(), val elements: Lis
                         new.values.all { isClean(it) && ',' !in it } && values.distinct() == values
                 }
                 is Element -> before.element(new.name) == null && isClean(new.name) &&
-                    new.values.all { (category, value) ->
-                        before.categories.any { it.name == category && value in it.values }
+                    before.applicable(new.values).let { categories ->
+                        new.values.all { (name, value) -> categories.any { it.name == name && value in it.values } }
                     }
                 else -> true
             }.let { require(it) }
@@ -135,7 +204,7 @@ data class Stats(val categories: List<Category> = emptyList(), val elements: Lis
         /** Calls [check] with the data so far and each new category or element. It throws to refuse it. */
         private fun read(text: String, check: (Stats, Any) -> Unit): Stats {
             val lines = text.lines()
-            if (lines.first() != HEADER && lines.first() != OLD_HEADER) throw FormatException(1)
+            if (lines.first() != HEADER && lines.first() !in OLD_HEADERS) throw FormatException(1)
             val categories = mutableListOf<Category>()
             val elements = mutableListOf<Element>()
             var times = mutableListOf<OffsetDateTime>()
@@ -148,6 +217,13 @@ data class Stats(val categories: List<Category> = emptyList(), val elements: Lis
                         "category" -> {
                             require(parts.size >= 2)
                             val category = Category(parts[1], parts.drop(2))
+                            check(soFar, category)
+                            categories += category
+                        }
+                        "subcategory" -> {
+                            require(parts.size >= 4)
+                            val category = Category(parts[3], parts.drop(4), Parent(parts[1], parts[2]))
+                            require(categories.any { it.name == parts[1] && parts[2] in it.values })
                             check(soFar, category)
                             categories += category
                         }
@@ -174,7 +250,7 @@ data class Stats(val categories: List<Category> = emptyList(), val elements: Lis
                     throw FormatException(index + 1)
                 }
             }
-            return soFar
+            return Stats(soFar.inOrder(categories), elements)
         }
     }
 }

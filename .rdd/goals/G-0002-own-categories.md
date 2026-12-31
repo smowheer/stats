@@ -18,3 +18,5 @@ Proposed
 - [REQ-0004: Filter by category values](../requirements/REQ-0004-filter.md)
 - [REQ-0005: Define and change categories](../requirements/REQ-0005-define-categories.md)
 - [REQ-0006: Add a fully categorized element quickly](../requirements/REQ-0006-quick-add.md)
+- [REQ-0011: Define subcategories for a single value](../requirements/REQ-0011-subcategories.md)
+- [REQ-0012: Show all category values in the list](../requirements/REQ-0012-values-in-list.md)

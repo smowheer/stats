@@ -19,10 +19,13 @@ class CategoriesActivity : Activity() {
         super.onResume()
         val list = findViewById<ViewGroup>(R.id.category_list)
         list.removeAllViews()
-        for (category in Store(this).stats.categories) {
+        val stats = Store(this).stats
+        val indent = (24 * resources.displayMetrics.density).toInt()
+        for (category in stats.categories) {
             val row = layoutInflater.inflate(R.layout.category_row, list, false)
-            row.findViewById<TextView>(R.id.category_name).text = category.name
+            row.findViewById<TextView>(R.id.category_name).text = category.title
             row.findViewById<TextView>(R.id.category_values).text = category.values.joinToString()
+            row.setPaddingRelative(stats.depth(category) * indent, row.paddingTop, 0, row.paddingBottom)
             row.setOnClickListener { open(category.name) }
             list.addView(row)
         }

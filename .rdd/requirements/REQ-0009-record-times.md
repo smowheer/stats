@@ -29,4 +29,4 @@ Proposed
 - AC-3: Test `a typed count adds no times and drops the latest surplus ones` in [screen tests](../../app/src/test/java/io/github/smowheer/stats/ScreensTest.kt)
 - AC-4: Test `name, count and values can be corrected` in [screen tests](../../app/src/test/java/io/github/smowheer/stats/ScreensTest.kt)
 - AC-4: Test `renaming a category and a value updates the elements` in [model tests](../../app/src/test/java/io/github/smowheer/stats/StatsTest.kt)
-- AC-5: Test `data from version 0_1 still opens` in [model tests](../../app/src/test/java/io/github/smowheer/stats/StatsTest.kt)
+- AC-5: Test `data from older versions still opens` in [model tests](../../app/src/test/java/io/github/smowheer/stats/StatsTest.kt)

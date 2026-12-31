@@ -216,7 +216,7 @@ class MainActivity : Activity() {
         val view = layoutInflater.inflate(R.layout.dialog_filter, null)
         val groups = view.findViewById<LinearLayout>(R.id.groups)
         for (category in store.stats.categories) {
-            val chips = addChipGroup(groups, category.name)
+            val chips = addChipGroup(groups, category.title)
             for (value in category.values + null) {
                 val checked = filters[category.name]?.contains(value) == true
                 addChip(chips, value ?: getString(R.string.not_set), checked) { now ->

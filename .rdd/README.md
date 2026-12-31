@@ -35,6 +35,8 @@ documentation.
 - [REQ-0008: Keep the data on the phone as plain text](requirements/REQ-0008-plain-text-on-phone.md)
 - [REQ-0009: Record when each count happened](requirements/REQ-0009-record-times.md)
 - [REQ-0010: Export and import the data](requirements/REQ-0010-export-import.md)
+- [REQ-0011: Define subcategories for a single value](requirements/REQ-0011-subcategories.md)
+- [REQ-0012: Show all category values in the list](requirements/REQ-0012-values-in-list.md)
 
 ## ADRs
 

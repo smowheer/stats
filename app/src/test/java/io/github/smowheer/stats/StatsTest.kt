@@ -58,7 +58,7 @@ class StatsTest {
     @Test
     fun `renaming a category and a value updates the elements`() {
         // The two values trade names, which must not mix them up.
-        val new = stats.saveCategory("Color", "Colour", listOf("red" to "green", "green" to "red", null to "blue"))
+        val new = stats.saveCategory("Color", "Colour", listOf("red" to "green", "green" to "red", null to "blue"), null)
         assertEquals(Category("Colour", listOf("green", "red", "blue")), new.categories[0])
         assertEquals(mapOf("Colour" to "green", "Size" to "small"), new.element("cherry")!!.values)
         assertEquals(mapOf("Colour" to "red", "Size" to "big"), new.element("Melon")!!.values)
@@ -68,7 +68,7 @@ class StatsTest {
 
     @Test
     fun `removing a value or a category keeps elements and counts`() {
-        val noRed = stats.saveCategory("Color", "Color", listOf("green" to "green"))
+        val noRed = stats.saveCategory("Color", "Color", listOf("green" to "green"), null)
         assertEquals(Element("cherry", 5, mapOf("Size" to "small")), noRed.element("cherry"))
         assertEquals("green", noRed.element("Melon")!!.values["Color"])
         val noColor = stats.deleteCategory("Color")
@@ -80,7 +80,7 @@ class StatsTest {
     @Test
     fun `the file is readable text`() {
         val text = stats.toText()
-        assertEquals("stats 2\ncategory\tColor\tred\tgreen\n", text.lines().take(2).joinToString("\n") + "\n")
+        assertEquals("stats 3\ncategory\tColor\tred\tgreen\n", text.lines().take(2).joinToString("\n") + "\n")
         assertEquals("element\tcherry\t5\tColor\tred\tSize\tsmall", text.lines()[3])
         assertEquals("element\tMelon\t2\tColor\tgreen\tSize\tbig", text.lines()[4])
         assertEquals("counted\t2026-12-31T09:05+01:00", text.lines()[5])
@@ -94,7 +94,7 @@ class StatsTest {
             "element\tA", "element\tA\tmany", "other", "counted\t2026-12-31T09:05+01:00",
             "element\tA\t1\ncounted\ttoday", "element\tA\t0\ncounted\t2026-12-31T09:05+01:00",
         )
-        for (text in listOf("", "stats 3\n") + lines.map { "stats 2\n$it\n" }) {
+        for (text in listOf("", "stats 4\n") + lines.map { "stats 2\n$it\n" }) {
             assertThrows(FormatException::class.java) { Stats.fromText(text) }
         }
     }
@@ -111,10 +111,12 @@ class StatsTest {
     }
 
     @Test
-    fun `data from version 0_1 still opens`() {
+    fun `data from older versions still opens`() {
         val old = Stats.fromText("stats 1\ncategory\tColor\tred\nelement\tApple\t12\tColor\tred\n")
         assertEquals(Stats(listOf(Category("Color", listOf("red"))), listOf(Element("Apple", 12, mapOf("Color" to "red")))), old)
         assertEquals(old, Stats.fromText(old.toText()))
+        val newer = "stats 2\nelement\tApple\t12\ncounted\t2026-12-31T18:03:10+01:00\n"
+        assertEquals(listOf(Element("Apple", 12, times = listOf(evening))), Stats.fromText(newer).elements)
     }
 
     @Test
@@ -147,6 +149,67 @@ class StatsTest {
             "element\tPlum\t-1", "element Plum 1", "category\tcolor\tx", "category\tSize\ta\tA", "category\tSize\ta,b",
         )) {
             assertEquals(line, 4, wrongLine("$start$line\nother"))
+        }
+    }
+
+    private val nested = Stats(
+        listOf(
+            Category("AB", listOf("A", "B")),
+            Category("Kind", listOf("x", "y"), Parent("AB", "A")),
+            Category("Shade", listOf("light", "dark"), Parent("Kind", "x")),
+            Category("Form", listOf("round"), Parent("AB", "B")),
+        ),
+        listOf(
+            Element("One", 1, mapOf("AB" to "A", "Kind" to "x", "Shade" to "dark")),
+            Element("Two", 2, mapOf("AB" to "B")),
+            Element("Three", 3, mapOf("AB" to "A")),
+        ),
+    )
+
+    @Test
+    fun `subcategories can be nested`() {
+        fun names(vararg values: Pair<String, String>) = nested.applicable(mapOf(*values)).map { it.name }
+        assertEquals(listOf("AB"), names())
+        assertEquals(listOf("AB", "Kind"), names("AB" to "A"))
+        assertEquals(listOf("AB", "Kind", "Shade"), names("AB" to "A", "Kind" to "x"))
+        assertEquals(listOf("AB", "Form"), names("AB" to "B", "Kind" to "x"))
+        assertEquals(listOf(0, 1, 2, 1), nested.categories.map { nested.depth(it) })
+        // Nothing can belong to itself or to something below it.
+        assertEquals(listOf(Parent("AB", "A"), Parent("AB", "B"), Parent("Form", "round")), nested.possibleParents("Kind"))
+        assertEquals(emptyList<Parent>(), nested.possibleParents("AB"))
+        val moved = nested.save("One", nested.element("One")!!.let { it.copy(values = it.values + ("AB" to "B")) })
+        assertEquals(mapOf("AB" to "B"), moved.element("One")!!.values)
+        assertEquals(nested, Stats.import(nested.toText()))
+        assertEquals("subcategory\tAB\tA\tKind\tx\ty", nested.toText().lines()[2])
+    }
+
+    @Test
+    fun `renaming keeps subcategories`() {
+        val new = nested.saveCategory("AB", "Group", listOf("B" to "B", "A" to "Alpha"), null)
+        assertEquals(listOf("Group", "Form", "Kind", "Shade"), new.categories.map { it.name })
+        assertEquals(Parent("Group", "Alpha"), new.category("Kind")!!.parent)
+        assertEquals(mapOf("Group" to "Alpha", "Kind" to "x", "Shade" to "dark"), new.element("One")!!.values)
+        assertEquals(0, new.elementsWithLosses(nested))
+    }
+
+    @Test
+    fun `moving a category to another value drops what no longer applies`() {
+        val new = nested.saveCategory("Kind", "Kind", listOf("x" to "x", "y" to "y"), Parent("AB", "B"))
+        assertEquals(mapOf("AB" to "A"), new.element("One")!!.values)
+        assertEquals(1, new.elementsWithLosses(nested))
+    }
+
+    @Test
+    fun `not set in a subcategory finds only elements it applies to`() {
+        assertEquals(listOf("Three"), nested.find("", mapOf("Kind" to setOf(null)), Sort.NAME).map { it.name })
+        assertEquals(listOf("Two"), nested.find("", mapOf("Form" to setOf(null)), Sort.NAME).map { it.name })
+    }
+
+    @Test
+    fun `import refuses values of a subcategory that does not apply`() {
+        val start = "stats 3\ncategory\tAB\tA\tB\nsubcategory\tAB\tA\tKind\tx\n"
+        for (line in listOf("element\tOne\t0\tAB\tB\tKind\tx", "element\tOne\t0\tKind\tx", "subcategory\tAB\tC\tForm\tx")) {
+            assertEquals(line, 4, assertThrows(FormatException::class.java) { Stats.import(start + line) }.line)
         }
     }
 }

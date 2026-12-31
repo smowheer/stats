@@ -38,8 +38,16 @@
     <string name="values">Values</string>
     <string name="values_hint">New values: a, c, f, g</string>
     <string name="remove_value">Remove %1$s</string>
+    <string name="insert_value">Insert a value after %1$s</string>
+    <string name="drag_value">Drag to reorder</string>
+    <string name="new_value_hint">New value</string>
+    <string name="applies_to">Applies to: %1$s</string>
+    <string name="applies_to_title">Applies to</string>
+    <string name="all_elements">all elements</string>
+    <string name="only_value">only %1$s: %2$s</string>
+    <string name="has_subcategories">“%1$s” has subcategories: %2$s. Delete them first, or let them apply to something else.</string>
     <string name="delete_category">Delete “%1$s”? Elements keep their counts and lose this category.</string>
-    <string name="removes_values">Elements that use a removed value: %1$d. They keep their counts and become “not set” here.</string>
+    <string name="removes_values">This takes a category value from some elements: %1$d. They keep their counts.</string>
     <string name="error_name">Enter a name</string>
     <string name="error_exists">This name already exists</string>
     <string name="error_value">Enter a value without a comma, or remove it</string>
