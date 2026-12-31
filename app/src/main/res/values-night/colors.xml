@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="accent">#80CBC4</color>
+    <color name="on_accent">#00201C</color>
+    <color name="idle">#48525A</color>
+    <color name="on_idle">#ECEFF1</color>
+</resources>

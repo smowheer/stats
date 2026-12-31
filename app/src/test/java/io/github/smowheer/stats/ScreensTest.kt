@@ -1,0 +1,309 @@
+package io.github.smowheer.stats
+
+import android.Manifest
+import android.app.Activity
+import android.app.AlertDialog
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Looper
+import android.view.View
+import android.view.ViewGroup
+import android.widget.EditText
+import android.widget.ListView
+import android.widget.TextView
+import android.widget.ToggleButton
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowAlertDialog
+import java.io.File
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [26, 35], qualifiers = "w400dp-h800dp")
+class ScreensTest {
+    private val app = RuntimeEnvironment.getApplication()
+    private val fruit = Stats(
+        listOf(Category("Color", listOf("red", "green")), Category("Size", listOf("small", "big"))),
+        listOf(
+            Element("Cherry", 5, mapOf("Color" to "red", "Size" to "small")),
+            Element("Melon", 4, mapOf("Color" to "green", "Size" to "big")),
+            Element("Box", 0),
+        ),
+    )
+
+    /** What a newly opened app would read. */
+    private val saved get() = Store(app).stats
+
+    private fun idle() = shadowOf(Looper.getMainLooper()).idle()
+
+    private inline fun <reified T : Activity> open(intent: Intent = Intent(app, T::class.java)): T =
+        Robolectric.buildActivity(T::class.java, intent).setup().visible().get().also { idle() }
+
+    private fun main(stats: Stats = fruit): MainActivity {
+        Store(app).stats = stats
+        return open()
+    }
+
+    private fun Activity.tap(id: Int) {
+        assertTrue(findViewById<View>(id).performClick())
+        idle()
+    }
+
+    private fun Activity.type(id: Int, text: String) {
+        findViewById<EditText>(id).setText(text)
+        idle()
+    }
+
+    private fun Activity.text(id: Int) = findViewById<TextView>(id).text.toString()
+
+    private fun MainActivity.row(at: Int): View {
+        val list = findViewById<ListView>(R.id.elements)
+        return list.adapter.getView(at, null, list)
+    }
+
+    private fun MainActivity.names(): List<String> = List(findViewById<ListView>(R.id.elements).adapter.count) {
+        row(it).findViewById<TextView>(R.id.element_name).text.toString()
+    }
+
+    /** The screen that [this] has just opened. */
+    private inline fun <reified T : Activity> Activity.next(): T {
+        val intent = shadowOf(this).nextStartedActivity
+        assertEquals(T::class.java.name, intent.component!!.className)
+        return open(intent)
+    }
+
+    private fun views(view: View): List<View> =
+        listOf(view) + if (view is ViewGroup) (0 until view.childCount).flatMap { views(view.getChildAt(it)) } else emptyList()
+
+    private fun chips(root: View) = views(root).filterIsInstance<ToggleButton>()
+
+    private fun tapChip(root: View, text: String) {
+        chips(root).first { it.text == text }.performClick()
+        idle()
+    }
+
+    private fun Activity.selected() = chips(window.decorView).filter { it.isChecked }.map { it.text.toString() }
+
+    private fun dialog() = ShadowAlertDialog.getLatestDialog() as AlertDialog
+
+    private fun press(button: Int) {
+        dialog().getButton(button).performClick()
+        idle()
+    }
+
+    @Test
+    fun `typing narrows the list`() {
+        val main = main()
+        assertTrue(main.findViewById<View>(R.id.search).isShown)
+        main.type(R.id.search, "e")
+        assertEquals(listOf("Cherry", "Melon"), main.names())
+        main.type(R.id.search, "el")
+        assertEquals(listOf("Melon"), main.names())
+        main.tap(R.id.clear_search)
+        assertEquals(3, main.names().size)
+    }
+
+    @Test
+    fun `plus and minus change the count`() {
+        val main = main()
+        main.row(0).findViewById<View>(R.id.plus).performClick()
+        assertEquals(6L, saved.element("Cherry")!!.count)
+        assertEquals("6", main.row(0).findViewById<TextView>(R.id.element_count).text.toString())
+        main.row(0).findViewById<View>(R.id.minus).performClick()
+        assertEquals(5L, saved.element("Cherry")!!.count)
+        main.row(2).findViewById<View>(R.id.minus).performClick()
+        assertEquals(0L, saved.element("Box")!!.count)
+    }
+
+    @Test
+    fun `counting does not move the element under the finger`() {
+        val main = main()
+        repeat(3) { main.row(1).findViewById<View>(R.id.plus).performClick() }
+        assertEquals(7L, saved.element("Melon")!!.count)
+        assertEquals(listOf("Cherry", "Melon", "Box"), main.names())
+        assertEquals(listOf("Melon", "Cherry", "Box"), open<MainActivity>().names())
+    }
+
+    @Test
+    fun `the chosen order is remembered`() {
+        val main = main()
+        main.tap(R.id.sort)
+        assertEquals(listOf("Box", "Cherry", "Melon"), main.names())
+        assertEquals(listOf("Box", "Cherry", "Melon"), open<MainActivity>().names())
+    }
+
+    @Test
+    fun `filtering shows the selected values`() {
+        val main = main()
+        assertFalse(main.findViewById<View>(R.id.filter_summary).isShown)
+        main.tap(R.id.filter)
+        val groups = dialog().findViewById<View>(R.id.groups)
+        tapChip(groups, "red")
+        tapChip(groups, "small")
+        assertEquals(listOf("Cherry"), main.names())
+        assertTrue(main.findViewById<View>(R.id.filter_summary).isShown)
+        assertEquals("Color: red  ·  Size: small", main.text(R.id.filter_summary))
+        press(AlertDialog.BUTTON_NEUTRAL)
+        assertEquals(3, main.names().size)
+    }
+
+    @Test
+    fun `a category is defined with comma separated values`() {
+        val category = open<CategoryActivity>()
+        category.type(R.id.name, "Starting letter")
+        category.type(R.id.new_values, "a,c, f ,g")
+        category.tap(R.id.save)
+        assertEquals(listOf(Category("Starting letter", listOf("a", "c", "f", "g"))), saved.categories)
+        assertTrue(category.isFinishing)
+    }
+
+    @Test
+    fun `removing a used value asks first`() {
+        Store(app).stats = fruit
+        fun removeRed(): CategoryActivity {
+            val category = open<CategoryActivity>(
+                Intent(app, CategoryActivity::class.java).putExtra(CategoryActivity.OLD_NAME, "Color"),
+            )
+            category.findViewById<ViewGroup>(R.id.value_list).getChildAt(0).findViewById<View>(R.id.remove).performClick()
+            category.tap(R.id.save)
+            return category
+        }
+        removeRed()
+        assertTrue(shadowOf(dialog()).message.contains("1"))
+        press(AlertDialog.BUTTON_NEGATIVE)
+        assertEquals(fruit, saved)
+        removeRed()
+        press(AlertDialog.BUTTON_POSITIVE)
+        assertEquals(listOf("green"), saved.categories[0].values)
+        assertNull(saved.element("Cherry")!!.values["Color"])
+    }
+
+    @Test
+    fun `a search without a result becomes a new element`() {
+        val main = main()
+        main.type(R.id.search, "Plum")
+        assertTrue(main.text(R.id.add).contains("Plum"))
+        main.tap(R.id.add)
+        val screen = main.next<ElementActivity>()
+        assertEquals("Plum", screen.text(R.id.name))
+        assertEquals(listOf("red", "green", "small", "big"), chips(screen.window.decorView).map { it.text })
+        tapChip(screen.window.decorView, "green")
+        tapChip(screen.window.decorView, "small")
+        screen.tap(R.id.save)
+        assertEquals(Element("Plum", 0, mapOf("Color" to "green", "Size" to "small")), saved.element("Plum"))
+    }
+
+    @Test
+    fun `choosing a value replaces the previous one`() {
+        val screen = edit("Cherry")
+        tapChip(screen.window.decorView, "green")
+        assertEquals(listOf("green", "small"), screen.selected())
+        tapChip(screen.window.decorView, "small")
+        assertEquals(listOf("green"), screen.selected())
+        screen.tap(R.id.save)
+        assertEquals(mapOf("Color" to "green"), saved.element("Cherry")!!.values)
+    }
+
+    @Test
+    fun `a new element starts with the filtered value`() {
+        val main = main()
+        main.tap(R.id.filter)
+        val groups = dialog().findViewById<View>(R.id.groups)
+        tapChip(groups, "red")
+        tapChip(groups, "small")
+        tapChip(groups, "big")
+        main.tap(R.id.add)
+        assertEquals(listOf("red"), main.next<ElementActivity>().selected())
+    }
+
+    @Test
+    fun `values stay for the next element`() {
+        Store(app).stats = fruit
+        val screen = open<ElementActivity>()
+        tapChip(screen.window.decorView, "red")
+        screen.type(R.id.name, "Plum")
+        screen.tap(R.id.second)
+        assertEquals("", screen.text(R.id.name))
+        screen.type(R.id.name, "Raspberry")
+        screen.tap(R.id.save)
+        assertEquals(mapOf("Color" to "red"), saved.element("Plum")!!.values)
+        assertEquals(mapOf("Color" to "red"), saved.element("Raspberry")!!.values)
+    }
+
+    @Test
+    fun `a missing value is added on the element screen`() {
+        val screen = edit("Cherry")
+        views(screen.window.decorView).first { it.contentDescription == "New value for Color" }.performClick()
+        idle()
+        dialog().findViewById<EditText>(R.id.value).setText("dark red")
+        press(AlertDialog.BUTTON_POSITIVE)
+        screen.tap(R.id.save)
+        assertEquals(listOf("red", "green", "dark red"), saved.categories[0].values)
+        assertEquals("dark red", saved.element("Cherry")!!.values["Color"])
+    }
+
+    @Test
+    fun `a name that exists is not accepted`() {
+        Store(app).stats = fruit
+        val screen = open<ElementActivity>()
+        screen.type(R.id.name, "cherry")
+        screen.tap(R.id.save)
+        assertNotNull(screen.findViewById<EditText>(R.id.name).error)
+        assertFalse(screen.isFinishing)
+        assertEquals(fruit, saved)
+    }
+
+    @Test
+    fun `name, count and values can be corrected`() {
+        val screen = edit("Cherry")
+        screen.type(R.id.name, "Sour cherry")
+        screen.type(R.id.count, "42")
+        tapChip(screen.window.decorView, "big")
+        screen.tap(R.id.save)
+        assertEquals(Element("Sour cherry", 42, mapOf("Color" to "red", "Size" to "big")), saved.elements[0])
+        assertEquals(3, saved.elements.size)
+    }
+
+    @Test
+    fun `deleting an element asks first`() {
+        val screen = edit("Cherry")
+        screen.tap(R.id.second)
+        assertNotNull(saved.element("Cherry"))
+        press(AlertDialog.BUTTON_POSITIVE)
+        assertNull(saved.element("Cherry"))
+    }
+
+    @Test
+    fun `an unreadable file is reported and left unchanged`() {
+        val file = File(app.filesDir, Store.FILE)
+        file.writeText("stats 99\nsomething new")
+        val main = open<MainActivity>()
+        assertTrue(dialog().isShowing)
+        press(AlertDialog.BUTTON_POSITIVE)
+        assertTrue(main.isFinishing)
+        assertEquals("stats 99\nsomething new", file.readText())
+    }
+
+    @Test
+    fun `the app has no internet permission`() {
+        val requested = app.packageManager
+            .getPackageInfo(app.packageName, PackageManager.GET_PERMISSIONS).requestedPermissions.orEmpty()
+        assertFalse(Manifest.permission.INTERNET in requested)
+    }
+
+    /** Opens an element from the list. */
+    private fun edit(name: String): ElementActivity {
+        val main = main()
+        main.row(main.names().indexOf(name)).performClick()
+        return main.next()
+    }
+}
