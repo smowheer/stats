@@ -71,6 +71,12 @@
     <string name="problem_name">no name</string>
     <string name="problem_count">the count is not a whole number</string>
     <string name="problem_exists">name already exists</string>
+    <string name="total">Total: %1$s</string>
+    <string name="total_shown">In this list: %1$s · Total: %2$s</string>
+    <string name="lucky">Get lucky</string>
+    <string name="lucky_message">Count: %1$d\n%2$s</string>
+    <string name="lucky_another">Another</string>
+    <string name="lucky_show">Show in list</string>
     <string name="more">More</string>
     <string name="export_file">Export to a file</string>
     <string name="import_file">Import a file</string>

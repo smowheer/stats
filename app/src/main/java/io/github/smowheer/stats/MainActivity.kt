@@ -22,6 +22,7 @@ import android.widget.TextView
 import android.widget.Toast
 import java.io.ByteArrayOutputStream
 import java.io.IOException
+import java.text.NumberFormat
 import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.ZoneId
@@ -62,6 +63,7 @@ class MainActivity : Activity() {
             startActivity(Intent(this, CategoriesActivity::class.java))
         }
         findViewById<View>(R.id.add).setOnClickListener { addElement() }
+        findViewById<View>(R.id.lucky).setOnClickListener { suggest(null) }
         findViewById<View>(R.id.more).setOnClickListener { button ->
             PopupMenu(this, button).apply {
                 menu.add(0, BATCH, 0, R.string.batch_title)
@@ -108,6 +110,11 @@ class MainActivity : Activity() {
         val query = clean(search.text)
         shown = store.stats.find(query, filters, sort).map { it.name }
         rows.notifyDataSetChanged()
+        showTotal()
+        findViewById<View>(R.id.lucky).apply {
+            isEnabled = shown.isNotEmpty()
+            alpha = if (isEnabled) 1f else 0.4f
+        }
 
         findViewById<View>(R.id.clear_search).visibility = if (search.text.isEmpty()) View.INVISIBLE else View.VISIBLE
         findViewById<Button>(R.id.sort).setText(if (sort == Sort.COUNT) R.string.sort_count else R.string.sort_name)
@@ -128,6 +135,36 @@ class MainActivity : Activity() {
         }
         findViewById<Button>(R.id.add).text =
             if (isNew(query)) getString(R.string.add_named, query) else getString(R.string.add_element)
+    }
+
+    private fun showTotal() {
+        val all = store.stats.elements.sumOf { it.count }
+        val number = NumberFormat.getIntegerInstance()
+        findViewById<TextView>(R.id.total).text =
+            if (shown.size == store.stats.elements.size) getString(R.string.total, number.format(all))
+            else getString(R.string.total_shown, number.format(listed().sumOf { it.count }), number.format(all))
+    }
+
+    /** The elements in the list, with their current counts. */
+    private fun listed(): List<Element> {
+        val names = shown.toSet()
+        return store.stats.elements.filter { it.name in names }
+    }
+
+    /** Suggests one of the listed elements with the lowest count at random, but not [previous]. */
+    private fun suggest(previous: String?) {
+        val listed = listed()
+        val count = listed.minOfOrNull { it.count }
+        val lowest = listed.filter { it.count == count }
+        val element = lowest.filter { it.name != previous }.randomOrNull() ?: return
+        val values = store.stats.categories.mapNotNull { element.values[it.name] }.joinToString("  ·  ")
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(element.name)
+            .setMessage(getString(R.string.lucky_message, element.count, values).trim())
+            .setNegativeButton(R.string.close, null)
+            .setPositiveButton(R.string.lucky_show) { _, _ -> search.setText(element.name) }
+        if (lowest.size > 1) dialog.setNeutralButton(R.string.lucky_another) { _, _ -> suggest(element.name) }
+        dialog.show()
     }
 
     private fun isNew(name: String) = name.isNotEmpty() && store.stats.element(name) == null
@@ -270,6 +307,7 @@ class MainActivity : Activity() {
                 setOnClickListener {
                     store.stats = change()
                     notifyDataSetChanged()
+                    showTotal()
                 }
             }
             button(R.id.plus, R.string.count_up) {

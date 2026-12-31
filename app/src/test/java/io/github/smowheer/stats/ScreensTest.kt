@@ -595,4 +595,60 @@ class ScreensTest {
         batch.tap(R.id.add)
         assertEquals(1L, saved.element("Kiwi")!!.count)
     }
+
+    @Test
+    fun `the total follows every count`() {
+        val main = main()
+        assertEquals("Total: 9", main.text(R.id.total))
+        main.row(1).findViewById<View>(R.id.plus).performClick()
+        assertEquals("Total: 10", main.text(R.id.total))
+        main.row(1).findViewById<View>(R.id.minus).performClick()
+        assertEquals("Total: 9", main.text(R.id.total))
+    }
+
+    @Test
+    fun `the total also shows the sum of a filtered list`() {
+        val main = main()
+        main.type(R.id.search, "cherry")
+        assertEquals("In this list: 5 · Total: 9", main.text(R.id.total))
+        main.row(0).findViewById<View>(R.id.plus).performClick()
+        assertEquals("In this list: 6 · Total: 10", main.text(R.id.total))
+        main.tap(R.id.clear_search)
+        assertEquals("Total: 10", main.text(R.id.total))
+    }
+
+    @Test
+    fun `lucky suggests one of the lowest counts at random`() {
+        val stats = fruit.copy(elements = fruit.elements + Element("Fig") + Element("Kiwi"))
+        val main = main(stats)
+        fun suggested() = shadowOf(dialog()).title.toString()
+        val first = List(60) {
+            main.tap(R.id.lucky)
+            suggested().also { press(AlertDialog.BUTTON_NEGATIVE) }
+        }
+        assertEquals(setOf("Box", "Fig", "Kiwi"), first.toSet())
+        main.tap(R.id.lucky)
+        repeat(10) {
+            val before = suggested()
+            press(AlertDialog.BUTTON_NEUTRAL)
+            assertTrue(suggested() != before && suggested() in first)
+        }
+        assertEquals(stats, saved)
+    }
+
+    @Test
+    fun `lucky considers only the filtered list`() {
+        val main = main()
+        main.tap(R.id.filter)
+        tapChip(dialog().findViewById(R.id.groups), "red")
+        tapChip(dialog().findViewById(R.id.groups), "green")
+        press(AlertDialog.BUTTON_POSITIVE)
+        main.tap(R.id.lucky)
+        assertEquals("Melon", shadowOf(dialog()).title)
+        assertEquals(View.GONE, dialog().getButton(AlertDialog.BUTTON_NEUTRAL).visibility)
+        press(AlertDialog.BUTTON_POSITIVE)
+        assertEquals(listOf("Melon"), main.names())
+        main.type(R.id.search, "nothing like this")
+        assertFalse(main.findViewById<View>(R.id.lucky).isEnabled)
+    }
 }
