@@ -418,6 +418,15 @@ class ScreensTest {
         assertEquals(listOf("red", "orange", "pink", "green"), chips(screen.window.decorView).map { it.text }.take(4))
     }
 
+    private fun top(view: View) = IntArray(2).also { view.getLocationOnScreen(it) }[1]
+
+    /** Sends a touch at [y] on the screen straight to [handle]. */
+    private fun touch(handle: View, action: Int, y: Float) {
+        // Without a parent offset, the raw position is the position given here.
+        handle.dispatchTouchEvent(MotionEvent.obtain(0, 0, action, 0f, y, 0))
+        idle()
+    }
+
     @Test
     fun `values are reordered by dragging`() {
         Store(app).stats = fruit.saveCategory("Color", "Color", listOf("red" to "red", "green" to "green", null to "blue"), null)
@@ -425,13 +434,7 @@ class ScreensTest {
         val row = category.valueRow(2)
         val handle = row.findViewById<View>(R.id.drag)
         val list = category.findViewById<View>(R.id.value_list)
-        fun touch(action: Int, y: Float) {
-            val place = IntArray(2).also { list.getLocationOnScreen(it) }
-            // Without a parent offset, the raw position is the position given here.
-            val event = MotionEvent.obtain(0, 0, action, 0f, place[1] + y, 0)
-            handle.dispatchTouchEvent(event)
-            idle()
-        }
+        fun touch(action: Int, y: Float) = touch(handle, action, top(list) + y)
         assertTrue(row.height > 0)
         touch(MotionEvent.ACTION_DOWN, row.height * 2.5f)
         touch(MotionEvent.ACTION_MOVE, row.height * 2.2f)
@@ -464,9 +467,10 @@ class ScreensTest {
         idle()
         category.tap(R.id.save)
         assertEquals(Category("Shade", listOf("light", "dark"), Parent("Color", "red")), saved.categories[1])
-        val rows = open<CategoriesActivity>().findViewById<ViewGroup>(R.id.category_list)
-        assertEquals("red › Shade", rows.getChildAt(1).findViewById<TextView>(R.id.category_name).text)
-        assertTrue(rows.getChildAt(1).paddingStart > rows.getChildAt(0).paddingStart)
+        val list = open<CategoriesActivity>()
+        assertEquals(listOf("Color", "red › Shade", "Size"), list.titles())
+        fun left(name: String) = IntArray(2).also { list.handle(name).getLocationOnScreen(it) }[0]
+        assertTrue(left("Shade") > left("Color"))
     }
 
     @Test
@@ -650,5 +654,79 @@ class ScreensTest {
         assertEquals(listOf("Melon"), main.names())
         main.type(R.id.search, "nothing like this")
         assertFalse(main.findViewById<View>(R.id.lucky).isEnabled)
+    }
+
+    private fun CategoriesActivity.titles() = views(findViewById(R.id.category_list))
+        .filter { it.id == R.id.category_name }.map { (it as TextView).text.toString() }
+
+    private fun CategoriesActivity.handle(category: String): View =
+        views(findViewById(R.id.category_list)).first { it.tag == category }.findViewById(R.id.drag)
+
+    /** Drags [category] by its handle to just inside the top or the bottom of [target]'s row. */
+    private fun CategoriesActivity.drag(category: String, target: String, toBottom: Boolean) {
+        val handle = handle(category)
+        val row = handle(target).parent as View
+        val end = top(row) + if (toBottom) row.height - 2f else 2f
+        touch(handle, MotionEvent.ACTION_DOWN, top(handle) + 5f)
+        repeat(5) { touch(handle, MotionEvent.ACTION_MOVE, end) }
+        touch(handle, MotionEvent.ACTION_UP, end)
+    }
+
+    private val tree = Stats(
+        listOf(
+            Category("AB", listOf("A", "B")),
+            Category("Kind", listOf("x"), Parent("AB", "A")),
+            Category("Look", listOf("l"), Parent("AB", "A")),
+            Category("Form", listOf("f"), Parent("AB", "B")),
+            Category("Size", listOf("s")),
+        ),
+        listOf(Element("One", 1, mapOf("AB" to "A", "Kind" to "x", "Look" to "l", "Size" to "s"))),
+    )
+
+    @Test
+    fun `categories are reordered by dragging`() {
+        Store(app).stats = tree
+        val list = open<CategoriesActivity>()
+        list.drag("Size", "AB", toBottom = false)
+        assertEquals(listOf("Size", "AB", "Kind", "Look", "Form"), saved.categories.map { it.name })
+        assertEquals(tree.elements, saved.elements)
+        val row = open<MainActivity>().row(0)
+        assertEquals("s  ·  A  ·  x  ·  l", row.findViewById<TextView>(R.id.element_values).text.toString())
+        // A category takes its subcategories along.
+        list.drag("AB", "Size", toBottom = false)
+        assertEquals(listOf("AB", "Kind", "Look", "Form", "Size"), saved.categories.map { it.name })
+        assertEquals(listOf("AB", "A › Kind", "A › Look", "B › Form", "Size"), list.titles())
+    }
+
+    @Test
+    fun `subcategories are reordered by dragging`() {
+        Store(app).stats = tree
+        val list = open<CategoriesActivity>()
+        list.drag("Kind", "Size", toBottom = true)
+        assertEquals(listOf("AB", "Look", "Kind", "Form", "Size"), saved.categories.map { it.name })
+        assertEquals(listOf("AB", "A › Look", "A › Kind", "B › Form", "Size"), list.titles())
+        list.drag("Form", "AB", toBottom = false)
+        assertEquals(listOf("AB", "Look", "Kind", "Form", "Size"), saved.categories.map { it.name })
+        assertEquals(tree.elements, saved.elements)
+    }
+
+    @Test
+    fun `each order keeps its own direction`() {
+        val main = main()
+        main.row(1).findViewById<View>(R.id.plus).performClick()
+        fun shown(activity: MainActivity) =
+            listOf(activity.text(R.id.sort), activity.text(R.id.direction)) + activity.names()
+        assertEquals(listOf("Sort: count", "↓", "Cherry", "Melon", "Box"), shown(main))
+        main.tap(R.id.direction)
+        assertEquals(listOf("Sort: count", "↑", "Box", "Cherry", "Melon"), shown(main))
+        main.tap(R.id.sort)
+        assertEquals(listOf("Sort: name", "↑", "Box", "Cherry", "Melon"), shown(main))
+        main.tap(R.id.sort)
+        assertEquals(listOf("Sort: last", "↓", "Melon", "Cherry", "Box"), shown(main))
+        main.tap(R.id.direction)
+        assertEquals(listOf("Sort: last", "↑", "Cherry", "Melon", "Box"), shown(main))
+        assertEquals(shown(main), shown(open()))
+        main.tap(R.id.sort)
+        assertEquals("↑", main.text(R.id.direction))
     }
 }

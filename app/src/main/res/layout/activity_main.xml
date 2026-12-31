@@ -63,6 +63,14 @@
             android:text="@string/sort_count" />
 
         <Button
+            android:id="@+id/direction"
+            style="@style/BarButton"
+            android:layout_width="48dp"
+            android:layout_weight="0"
+            android:minWidth="48dp"
+            android:textSize="20sp" />
+
+        <Button
             android:id="@+id/filter"
             style="@style/BarButton"
             android:text="@string/filter" />

@@ -27,7 +27,7 @@ documentation.
 
 - [REQ-0001: Find elements by name](requirements/REQ-0001-find-by-name.md)
 - [REQ-0002: Count with one tap](requirements/REQ-0002-count-with-one-tap.md)
-- [REQ-0003: Sort by count or name](requirements/REQ-0003-sort.md)
+- [REQ-0003: Sort by count, name, or last count](requirements/REQ-0003-sort.md)
 - [REQ-0004: Filter by category values](requirements/REQ-0004-filter.md)
 - [REQ-0005: Define and change categories](requirements/REQ-0005-define-categories.md)
 - [REQ-0006: Add a fully categorized element quickly](requirements/REQ-0006-quick-add.md)

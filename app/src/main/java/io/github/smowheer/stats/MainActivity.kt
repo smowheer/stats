@@ -39,8 +39,13 @@ class MainActivity : Activity() {
     private var shown = emptyList<String>()
 
     private var sort: Sort
-        get() = if (prefs.getString(SORT, null) == Sort.NAME.name) Sort.NAME else Sort.COUNT
+        get() = Sort.entries.find { it.name == prefs.getString(SORT, null) } ?: Sort.COUNT
         set(value) = prefs.edit().putString(SORT, value.name).apply()
+
+    /** The direction of the current order. Each order has its own. */
+    private var descending: Boolean
+        get() = prefs.getBoolean(DESCENDING + sort.name, sort.descending)
+        set(value) = prefs.edit().putBoolean(DESCENDING + sort.name, value).apply()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -54,7 +59,11 @@ class MainActivity : Activity() {
         })
         findViewById<View>(R.id.clear_search).setOnClickListener { search.setText("") }
         findViewById<View>(R.id.sort).setOnClickListener {
-            sort = if (sort == Sort.COUNT) Sort.NAME else Sort.COUNT
+            sort = Sort.entries[(sort.ordinal + 1) % Sort.entries.size]
+            refresh()
+        }
+        findViewById<View>(R.id.direction).setOnClickListener {
+            descending = !descending
             refresh()
         }
         findViewById<View>(R.id.filter).setOnClickListener { chooseFilters() }
@@ -108,7 +117,7 @@ class MainActivity : Activity() {
         // Android restores the search text before the data is read.
         if (!::store.isInitialized) return
         val query = clean(search.text)
-        shown = store.stats.find(query, filters, sort).map { it.name }
+        shown = store.stats.find(query, filters, sort, descending).map { it.name }
         rows.notifyDataSetChanged()
         showTotal()
         findViewById<View>(R.id.lucky).apply {
@@ -117,7 +126,17 @@ class MainActivity : Activity() {
         }
 
         findViewById<View>(R.id.clear_search).visibility = if (search.text.isEmpty()) View.INVISIBLE else View.VISIBLE
-        findViewById<Button>(R.id.sort).setText(if (sort == Sort.COUNT) R.string.sort_count else R.string.sort_name)
+        findViewById<Button>(R.id.sort).setText(
+            when (sort) {
+                Sort.COUNT -> R.string.sort_count
+                Sort.NAME -> R.string.sort_name
+                Sort.LAST -> R.string.sort_last
+            },
+        )
+        findViewById<Button>(R.id.direction).apply {
+            setText(if (descending) R.string.arrow_down else R.string.arrow_up)
+            contentDescription = getString(if (descending) R.string.descending else R.string.ascending)
+        }
         findViewById<Button>(R.id.filter).text =
             if (filters.isEmpty()) getString(R.string.filter)
             else getString(R.string.filter_active, filters.values.sumOf { it.size })
@@ -341,6 +360,7 @@ class MainActivity : Activity() {
 
     private companion object {
         const val SORT = "sort"
+        const val DESCENDING = "descending_"
         const val EXPORT = 1
         const val IMPORT = 2
         const val BATCH = 3

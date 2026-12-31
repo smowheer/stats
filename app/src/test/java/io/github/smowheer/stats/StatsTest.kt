@@ -33,6 +33,34 @@ class StatsTest {
         assertEquals(listOf("Box", "Äpfel", "cherry", "Melon"), names(sort = Sort.COUNT))
 
     @Test
+    fun `sorts by the last count`() {
+        // The same clock time in another time zone is another moment.
+        val later = OffsetDateTime.parse("2026-12-31T09:05:00-05:00")
+        val counted = stats.countUp("cherry", evening).countUp("cherry", evening).countUp("Box", later)
+        assertEquals(listOf("cherry", "Box", "Melon", "Äpfel"), counted.find("", emptyMap(), Sort.LAST).map { it.name })
+        val back = counted.countDown("cherry").countDown("cherry")
+        assertEquals(listOf("Box", "Melon", "Äpfel", "cherry"), back.find("", emptyMap(), Sort.LAST).map { it.name })
+        val pinned = counted.togglePin("Äpfel").find("", emptyMap(), Sort.LAST).map { it.name }
+        assertEquals(listOf("Äpfel", "cherry", "Box", "Melon"), pinned)
+    }
+
+    @Test
+    fun `every order can be turned around`() {
+        val counted = stats.countUp("cherry", evening).countDown("Box")
+        fun names(sort: Sort, descending: Boolean) = counted.find("", emptyMap(), sort, descending).map { it.name }
+        // cherry 6, Box 8, Äpfel 5, Melon 2
+        assertEquals(listOf("Box", "cherry", "Äpfel", "Melon"), names(Sort.COUNT, true))
+        assertEquals(listOf("Melon", "Äpfel", "cherry", "Box"), names(Sort.COUNT, false))
+        assertEquals(listOf("Äpfel", "Box", "cherry", "Melon"), names(Sort.NAME, false))
+        assertEquals(listOf("Melon", "cherry", "Box", "Äpfel"), names(Sort.NAME, true))
+        assertEquals(listOf("cherry", "Melon", "Äpfel", "Box"), names(Sort.LAST, true))
+        assertEquals(listOf("Melon", "cherry", "Äpfel", "Box"), names(Sort.LAST, false))
+        // Equal counts stay alphabetical, and pins stay on top.
+        val ties = stats.togglePin("Box").find("", emptyMap(), Sort.COUNT, false).map { it.name }
+        assertEquals(listOf("Box", "Melon", "Äpfel", "cherry"), ties)
+    }
+
+    @Test
     fun `sorts by name regardless of case`() =
         assertEquals(listOf("Äpfel", "Box", "cherry", "Melon"), names())
 
@@ -186,7 +214,6 @@ class StatsTest {
         assertEquals(listOf("AB", "Kind"), names("AB" to "A"))
         assertEquals(listOf("AB", "Kind", "Shade"), names("AB" to "A", "Kind" to "x"))
         assertEquals(listOf("AB", "Form"), names("AB" to "B", "Kind" to "x"))
-        assertEquals(listOf(0, 1, 2, 1), nested.categories.map { nested.depth(it) })
         // Nothing can belong to itself or to something below it.
         assertEquals(listOf(Parent("AB", "A"), Parent("AB", "B"), Parent("Form", "round")), nested.possibleParents("Kind"))
         assertEquals(emptyList<Parent>(), nested.possibleParents("AB"))
@@ -203,6 +230,18 @@ class StatsTest {
         assertEquals(Parent("Group", "Alpha"), new.category("Kind")!!.parent)
         assertEquals(mapOf("Group" to "Alpha", "Kind" to "x", "Shade" to "dark"), new.element("One")!!.values)
         assertEquals(0, new.elementsWithLosses(nested))
+    }
+
+    @Test
+    fun `reordering categories keeps subcategories with their value`() {
+        val more = nested.saveCategory(null, "Look", listOf(null to "l"), Parent("AB", "A"))
+            .saveCategory(null, "Size", listOf(null to "s"), null)
+        assertEquals(listOf("AB", "Kind", "Shade", "Look", "Form", "Size"), more.categories.map { it.name })
+        val new = more.reorderCategories(listOf("Size", "Form", "Look", "Shade", "Kind", "AB"))
+        // Kind and Look belong to A, which is before B, the value of Form.
+        assertEquals(listOf("Size", "AB", "Look", "Kind", "Shade", "Form"), new.categories.map { it.name })
+        assertEquals(more.categories.toSet(), new.categories.toSet())
+        assertEquals(more.elements, new.elements)
     }
 
     @Test

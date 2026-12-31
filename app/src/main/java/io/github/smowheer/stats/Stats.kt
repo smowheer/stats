@@ -34,7 +34,11 @@ data class Element(
         copy(count = new, times = if (new < times.size) times.take(new.toInt()) else times)
 }
 
-enum class Sort { COUNT, NAME }
+/**
+ * The orders of the list, and whether each is [descending] until the user changes that. The names are
+ * saved, so do not rename them.
+ */
+enum class Sort(val descending: Boolean) { COUNT(true), NAME(false), LAST(true) }
 
 /** Selected values by category name. A null value selects the elements without a value. */
 typealias Filters = Map<String, Set<String?>>
@@ -59,9 +63,6 @@ data class Stats(val categories: List<Category> = emptyList(), val elements: Lis
 
     fun subcategories(name: String): List<Category> = categories.filter { it.parent?.category == name }
 
-    /** How deep a subcategory is nested. 0 for a category that applies to all elements. */
-    fun depth(category: Category): Int = category.parent?.let { depth(category(it.category)!!) + 1 } ?: 0
-
     /** What the category called [name] can belong to: every value, except its own and those below it. */
     fun possibleParents(name: String?): List<Parent> {
         val below = mutableSetOf<String>()
@@ -70,19 +71,24 @@ data class Stats(val categories: List<Category> = emptyList(), val elements: Lis
         }.flatMap { category -> category.values.map { Parent(category.name, it) } }
     }
 
-    fun find(query: String, filters: Filters, sort: Sort): List<Element> {
+    fun find(query: String, filters: Filters, sort: Sort, descending: Boolean = sort.descending): List<Element> {
         val wanted = searchable(query)
         val alphabet = Collator.getInstance()
         val byName = Comparator<Element> { a, b -> alphabet.compare(a.name, b.name) }
+        val order = when (sort) {
+            Sort.COUNT -> compareBy<Element> { it.count }
+            Sort.NAME -> byName
+            Sort.LAST -> compareBy { it.times.lastOrNull()?.toInstant() }
+        }
+        val directed = if (descending) order.reversed() else order
+        // What was never counted is last in both directions, and names decide between equals.
+        val untimed = compareBy<Element> { sort == Sort.LAST && it.times.isEmpty() }
         return elements
             .filter { element ->
                 searchable(element.name).contains(wanted) &&
                     filters.all { (category, values) -> values.isEmpty() || matches(element, category, values) }
             }
-            .sortedWith(
-                compareByDescending<Element> { it.pinned }
-                    .then(if (sort == Sort.NAME) byName else compareByDescending<Element> { it.count }.then(byName)),
-            )
+            .sortedWith(compareByDescending<Element> { it.pinned }.then(untimed).then(directed).then(byName))
     }
 
     private fun matches(element: Element, category: String, wanted: Set<String?>): Boolean {
@@ -143,6 +149,10 @@ data class Stats(val categories: List<Category> = emptyList(), val elements: Lis
         // The category may now belong to another value, so it no longer applies to every element that had it.
         return new.copy(elements = new.elements.map { new.onlyApplicable(it) })
     }
+
+    /** Sorts the categories like [names]. Subcategories stay with the value they belong to. */
+    fun reorderCategories(names: List<String>): Stats =
+        copy(categories = inOrder(categories.sortedBy { names.indexOf(it.name) }))
 
     /** Puts subcategories after the category they belong to, in the order of its values. */
     private fun inOrder(all: List<Category>): List<Category> {

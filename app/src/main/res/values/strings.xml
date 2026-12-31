@@ -4,7 +4,12 @@
     <string name="search">Find or add</string>
     <string name="clear_search">Clear search</string>
     <string name="sort_count">Sort: count</string>
-    <string name="sort_name">Sort: A–Z</string>
+    <string name="sort_name">Sort: name</string>
+    <string name="sort_last">Sort: last</string>
+    <string name="arrow_down">↓</string>
+    <string name="arrow_up">↑</string>
+    <string name="descending">Descending. Tap for ascending</string>
+    <string name="ascending">Ascending. Tap for descending</string>
     <string name="filter">Filter</string>
     <string name="filter_active">Filter (%1$d)</string>
     <string name="categories">Categories</string>

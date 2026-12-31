@@ -1,11 +1,8 @@
 package io.github.smowheer.stats
 
-import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlertDialog
-import android.graphics.Rect
 import android.os.Bundle
-import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
@@ -91,7 +88,7 @@ class CategoryActivity : Activity() {
                 }
             }
         }
-        makeDraggable(row)
+        makeDraggable(row.findViewById(R.id.drag), row, list) {}
         list.addView(row, at)
         return field
     }
@@ -108,41 +105,6 @@ class CategoryActivity : Activity() {
             .setPositiveButton(R.string.close, null)
             .show()
     }
-
-    /** While the handle is held, the row trades places with each neighbor whose middle the finger passes. */
-    @SuppressLint("ClickableViewAccessibility")
-    private fun makeDraggable(row: View) {
-        val place = IntArray(2)
-        row.findViewById<View>(R.id.drag).setOnTouchListener { handle, event ->
-            when (event.actionMasked) {
-                MotionEvent.ACTION_DOWN -> {
-                    handle.parent.requestDisallowInterceptTouchEvent(true)
-                    row.alpha = 0.5f
-                }
-                // After a swap, positions are only right again once the list is laid out.
-                MotionEvent.ACTION_MOVE -> if (!list.isLayoutRequested) {
-                    list.getLocationOnScreen(place)
-                    val finger = event.rawY - place[1]
-                    val at = list.indexOfChild(row)
-                    val previous = list.getChildAt(at - 1)
-                    val next = list.getChildAt(at + 1)
-                    if (previous != null && finger < previous.middle) {
-                        list.removeView(previous)
-                        list.addView(previous, at)
-                    } else if (next != null && finger > next.middle) {
-                        list.removeView(next)
-                        list.addView(next, at)
-                    }
-                    // Scrolls a long list along with the finger.
-                    row.requestRectangleOnScreen(Rect(0, -row.height, row.width, row.height * 2))
-                }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> row.alpha = 1f
-            }
-            true
-        }
-    }
-
-    private val View.middle get() = (top + bottom) / 2
 
     private fun save() {
         val newName = clean(name.text)

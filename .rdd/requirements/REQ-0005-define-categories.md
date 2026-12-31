@@ -22,6 +22,9 @@ Proposed
 - AC-8: The order of the values can be changed by dragging them.
 - AC-9: Inserting and reordering values changes no element.
 - AC-10: The app shows the values in this order wherever they can be chosen.
+- AC-11: The order of the categories can be changed by dragging them. The app uses it wherever it shows categories or an element's values.
+- AC-12: Subcategories move together with their category, and can be reordered among those of the same value.
+- AC-13: Reordering categories changes no element.
 
 ## Out of scope
 
@@ -40,3 +43,7 @@ Proposed
 - AC-9: Test `a value is inserted between two others` in [screen tests](../../app/src/test/java/io/github/smowheer/stats/ScreensTest.kt)
 - AC-9: Test `values are reordered by dragging` in [screen tests](../../app/src/test/java/io/github/smowheer/stats/ScreensTest.kt)
 - AC-10: Test `a value is inserted between two others` in [screen tests](../../app/src/test/java/io/github/smowheer/stats/ScreensTest.kt)
+- AC-11: Test `categories are reordered by dragging` in [screen tests](../../app/src/test/java/io/github/smowheer/stats/ScreensTest.kt)
+- AC-12: Test `reordering categories keeps subcategories with their value` in [model tests](../../app/src/test/java/io/github/smowheer/stats/StatsTest.kt)
+- AC-12: Test `subcategories are reordered by dragging` in [screen tests](../../app/src/test/java/io/github/smowheer/stats/ScreensTest.kt)
+- AC-13: Test `categories are reordered by dragging` in [screen tests](../../app/src/test/java/io/github/smowheer/stats/ScreensTest.kt)

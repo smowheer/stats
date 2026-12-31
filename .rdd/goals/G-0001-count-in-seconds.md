@@ -23,7 +23,7 @@ Proposed
 
 - [REQ-0001: Find elements by name](../requirements/REQ-0001-find-by-name.md)
 - [REQ-0002: Count with one tap](../requirements/REQ-0002-count-with-one-tap.md)
-- [REQ-0003: Sort by count or name](../requirements/REQ-0003-sort.md)
+- [REQ-0003: Sort by count, name, or last count](../requirements/REQ-0003-sort.md)
 - [REQ-0007: Correct and delete elements](../requirements/REQ-0007-correct-elements.md)
 - [REQ-0008: Keep the data on the phone as plain text](../requirements/REQ-0008-plain-text-on-phone.md)
 - [REQ-0009: Record when each count happened](../requirements/REQ-0009-record-times.md)

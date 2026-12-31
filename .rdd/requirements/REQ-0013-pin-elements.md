@@ -13,7 +13,7 @@ Proposed
 
 ## Acceptance criteria
 
-- AC-1: Pinned elements are above all others, with either sorting.
+- AC-1: Pinned elements are above all others, with every sorting.
 - AC-2: A long press on an element in the list pins it, or unpins it if it is pinned.
 - AC-3: The screen for an element also shows whether it is pinned, and can change it.
 - AC-4: The list marks pinned elements.
