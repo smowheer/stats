@@ -3,9 +3,11 @@ package io.github.smowheer.stats
 import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Looper
 import android.view.MotionEvent
 import android.view.View
@@ -30,6 +32,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowAlertDialog
 import org.robolectric.shadows.ShadowPopupMenu
+import org.robolectric.shadows.ShadowToast
 import java.io.File
 import java.time.OffsetDateTime
 
@@ -728,5 +731,18 @@ class ScreensTest {
         assertEquals(shown(main), shown(open()))
         main.tap(R.id.sort)
         assertEquals("↑", main.text(R.id.direction))
+    }
+
+    @Test
+    fun `one tap copies the name`() {
+        val main = main()
+        main.row(1).findViewById<View>(R.id.copy).performClick()
+        idle()
+        val clip = app.getSystemService(ClipboardManager::class.java).primaryClip!!
+        assertEquals("Melon", clip.getItemAt(0).text)
+        // Newer versions of Android confirm it themselves.
+        val expected = if (Build.VERSION.SDK_INT < 33) "Copied “Melon”" else null
+        assertEquals(expected, ShadowToast.getTextOfLatestToast())
+        assertEquals(fruit, saved)
     }
 }

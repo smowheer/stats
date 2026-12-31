@@ -3,9 +3,12 @@ package io.github.smowheer.stats
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
@@ -318,7 +321,7 @@ class MainActivity : Activity() {
             }
             row.findViewById<TextView>(R.id.element_values).apply {
                 text = store.stats.categories.mapNotNull { element.values[it.name] }.joinToString("  ·  ")
-                visibility = if (text.isEmpty()) View.GONE else View.VISIBLE
+                visibility = if (text.isEmpty()) View.INVISIBLE else View.VISIBLE
             }
             row.findViewById<TextView>(R.id.element_count).text = element.count.toString()
             fun button(id: Int, description: Int, change: () -> Stats) = row.findViewById<View>(id).apply {
@@ -333,6 +336,10 @@ class MainActivity : Activity() {
                 store.stats.countUp(element.name, OffsetDateTime.now().truncatedTo(ChronoUnit.SECONDS))
             }
             button(R.id.minus, R.string.count_down) { store.stats.countDown(element.name) }
+            row.findViewById<View>(R.id.copy).apply {
+                contentDescription = getString(R.string.copy_name, element.name)
+                setOnClickListener { copy(element.name) }
+            }
             row.setOnClickListener {
                 startActivity(
                     Intent(this@MainActivity, ElementActivity::class.java)
@@ -345,6 +352,14 @@ class MainActivity : Activity() {
                 true
             }
             return row
+        }
+    }
+
+    private fun copy(name: String) {
+        getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(name, name))
+        // Android 13 and later show what was copied themselves.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            Toast.makeText(this, getString(R.string.copied, name), Toast.LENGTH_SHORT).show()
         }
     }
 

@@ -41,6 +41,7 @@ documentation.
 - [REQ-0014: Add many elements from a text list](requirements/REQ-0014-batch-add.md)
 - [REQ-0015: Show the total count](requirements/REQ-0015-total-count.md)
 - [REQ-0016: Suggest an element with the lowest count](requirements/REQ-0016-lucky-suggestion.md)
+- [REQ-0017: Copy an element's name](requirements/REQ-0017-copy-name.md)
 
 ## ADRs
 
