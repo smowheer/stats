@@ -44,6 +44,8 @@ class BatchActivity : Activity() {
         }
         val summary = mutableListOf<String>()
         new.firstOrNull()?.let { summary += getString(R.string.batch_first, it.name, it.count) }
+        val withoutCount = lines.count { it.element != null && !it.hasCount }
+        if (withoutCount > 0) summary += getString(R.string.batch_no_count, withoutCount)
         if (problems.isNotEmpty()) summary += getString(R.string.batch_problems, problems.size)
         problems.take(SHOWN).mapTo(summary) {
             getString(R.string.batch_problem, it.number, it.text.trim(), getString(it.problem!!.text))

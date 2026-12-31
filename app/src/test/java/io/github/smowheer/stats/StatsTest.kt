@@ -239,9 +239,22 @@ class StatsTest {
         assertEquals(both, read("name one => 12\nname2 => 2", "=>"))
         assertEquals(listOf("a-b" to 3L), read("a-b - 3", "-"))
         assertEquals(
-            listOf(Problem.NO_SEPARATOR, Problem.NO_NAME, Problem.NO_COUNT, Problem.NO_COUNT, "a" to 0L, Problem.EXISTS),
-            read("a; 1\n| 1\na | many\na |\na | 0\nA | 5", "|"),
+            listOf(Problem.NO_NAME, Problem.NO_COUNT, Problem.NO_COUNT, Problem.NO_COUNT, "a" to 0L, Problem.EXISTS),
+            read("| 1\na | many\na | -1\na | 1.5\na | 0\nA | 5", "|"),
         )
-        assertEquals(listOf(Problem.NO_SEPARATOR), read("a 1", ""))
+    }
+
+    @Test
+    fun `a line with only a name counts 0`() {
+        fun read(text: String, separator: String) =
+            readBatch(text, separator, Stats()).map { Triple(it.element?.name, it.element?.count, it.hasCount) }
+        val names = listOf(Triple("name one", 0L, false), Triple("name2", 5L, true))
+        assertEquals(names, read("name one\nname2 | 5", "|"))
+        assertEquals(names, read("name one |\nname2 | 5", "|"))
+        assertEquals(names, read("name one\nname2 5", " "))
+        assertEquals(names, read("name one\nname2\t5", "\\t"))
+        assertEquals(names.take(1), read("name one", ""))
+        // A count that can't be read is not taken for a part of the name.
+        assertEquals(Problem.NO_COUNT, readBatch("name 1.5", " ", Stats()).single().problem)
     }
 }

@@ -1,6 +1,6 @@
 # REQ-0014: Add many elements from a text list
 
-The user shall be able to add many elements at once from any text that has one name and count per line,
+The user shall be able to add many elements at once from any text that has one name per line, with or without a count,
 such as a list kept before using the app.
 
 ## Status
@@ -19,6 +19,7 @@ Proposed
 - AC-4: Before anything is added, the app shows how many elements will be added, how it understands the first one, and which lines cannot be added and why.
 - AC-5: Lines that cannot be added stay in the text, so that they can be corrected and added afterwards.
 - AC-6: The added counts have no saved time, so no last count is shown for them.
+- AC-7: A line with only a name becomes an element with the count 0. The app shows beforehand how many lines have no count, because a wrong separator would look the same.
 
 ## Assumptions
 
@@ -36,3 +37,5 @@ Proposed
 - AC-4: Test `lines that cannot be added stay in the text` in [screen tests](../../app/src/test/java/io/github/smowheer/stats/ScreensTest.kt)
 - AC-5: Test `lines that cannot be added stay in the text` in [screen tests](../../app/src/test/java/io/github/smowheer/stats/ScreensTest.kt)
 - AC-6: Test `a list is added at once` in [screen tests](../../app/src/test/java/io/github/smowheer/stats/ScreensTest.kt)
+- AC-7: Test `a line with only a name counts 0` in [model tests](../../app/src/test/java/io/github/smowheer/stats/StatsTest.kt)
+- AC-7: Test `lines that cannot be added stay in the text` in [screen tests](../../app/src/test/java/io/github/smowheer/stats/ScreensTest.kt)
