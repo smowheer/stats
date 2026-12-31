@@ -4,7 +4,7 @@ Adding a new element with a value in every category shall take one screen and as
 
 ## Status
 
-Proposed
+Approved by Smowheer on 2026-12-31
 
 ## Goal
 

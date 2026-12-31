@@ -4,7 +4,7 @@ The user shall be able to correct everything about an element, and delete it.
 
 ## Status
 
-Proposed
+Approved by Smowheer on 2026-12-31
 
 ## Goal
 

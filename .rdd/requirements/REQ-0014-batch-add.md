@@ -5,7 +5,7 @@ such as a list kept before using the app.
 
 ## Status
 
-Proposed
+Approved by Smowheer on 2026-12-31
 
 ## Goal
 

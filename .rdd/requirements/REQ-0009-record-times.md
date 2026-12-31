@@ -4,7 +4,7 @@ The app shall save the date and time of every count, from the first one on, and 
 
 ## Status
 
-Proposed
+Approved by Smowheer on 2026-12-31
 
 ## Goal
 

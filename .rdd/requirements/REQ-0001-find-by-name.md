@@ -4,7 +4,7 @@ The app shall find elements by typing part of their name.
 
 ## Status
 
-Proposed
+Approved by Smowheer on 2026-12-31
 
 ## Goal
 

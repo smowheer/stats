@@ -4,7 +4,7 @@ The list shall show as many elements at once as it can while staying readable an
 
 ## Status
 
-Proposed
+Approved by Smowheer on 2026-12-31
 
 ## Goal
 

@@ -5,7 +5,7 @@ seconds, so that they count at the moment it happens.
 
 ## Status
 
-Proposed
+Approved by Smowheer on 2026-12-31
 
 ## Success criteria
 

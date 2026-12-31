@@ -4,7 +4,7 @@ The first screen shall show the sum of all counts, in small text at the top.
 
 ## Status
 
-Proposed
+Approved by Smowheer on 2026-12-31
 
 ## Goal
 

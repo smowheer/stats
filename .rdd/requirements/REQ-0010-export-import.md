@@ -4,7 +4,7 @@ The user shall be able to export all data to a plain text file of their own, and
 
 ## Status
 
-Proposed
+Approved by Smowheer on 2026-12-31
 
 ## Goal
 

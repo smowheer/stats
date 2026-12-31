@@ -4,7 +4,7 @@ The app shall limit the list to selected category values.
 
 ## Status
 
-Proposed
+Approved by Smowheer on 2026-12-31
 
 ## Goal
 

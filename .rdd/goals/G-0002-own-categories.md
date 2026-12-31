@@ -5,7 +5,7 @@ part of the list. Keeping every element fully categorized takes so little effort
 
 ## Status
 
-Proposed
+Approved by Smowheer on 2026-12-31
 
 ## Success criteria
 

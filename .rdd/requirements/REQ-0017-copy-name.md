@@ -4,7 +4,7 @@ The user shall be able to copy the name of an element quickly, to search for it 
 
 ## Status
 
-Proposed
+Approved by Smowheer on 2026-12-31
 
 ## Goal
 

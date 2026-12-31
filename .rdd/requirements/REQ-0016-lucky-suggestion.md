@@ -4,7 +4,7 @@ The user shall be able to have the app suggest an element that they counted leas
 
 ## Status
 
-Proposed
+Approved by Smowheer on 2026-12-31
 
 ## Goal
 
