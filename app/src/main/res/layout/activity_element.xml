@@ -54,6 +54,15 @@
                     android:textSize="20sp" />
             </LinearLayout>
 
+            <TextView
+                android:id="@+id/last"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp"
+                android:textSize="14sp"
+                android:visibility="gone" />
+
             <CheckBox
                 android:id="@+id/pinned"
                 android:layout_width="match_parent"

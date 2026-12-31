@@ -36,6 +36,11 @@ class ElementActivity : Activity() {
             name.setText(element.name)
             count.setText(element.count.toString())
             pinned.isChecked = element.pinned
+            element.times.lastOrNull()?.let {
+                val last = findViewById<TextView>(R.id.last)
+                last.text = getString(R.string.last_count, fullTime(this, it))
+                last.visibility = View.VISIBLE
+            }
         } else {
             name.setText(intent.getStringExtra(NEW_NAME))
             if (name.text.isEmpty()) name.requestFocus()

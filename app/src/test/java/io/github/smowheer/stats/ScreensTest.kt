@@ -529,25 +529,30 @@ class ScreensTest {
     fun `the list shows the last count`() {
         val main = main()
         fun last(at: Int) = main.row(at).findViewById<TextView>(R.id.element_last)
-        assertTrue(last(0).text.startsWith("Last: Dec 30"))
+        assertEquals("Dec 30", last(0).text)
         assertEquals(View.GONE, last(1).visibility)
         main.row(0).findViewById<View>(R.id.plus).performClick()
-        assertTrue(last(0).text.startsWith("Last: today, "))
+        assertTrue(last(0).text.contains(":"))
+        assertTrue(last(0).contentDescription.startsWith("Last count: today, "))
         main.row(0).findViewById<View>(R.id.minus).performClick()
-        assertTrue(last(0).text.startsWith("Last: Dec 30"))
+        assertEquals("Dec 30", last(0).text)
     }
 
     @Test
-    fun `a long press pins and unpins`() {
-        val main = main()
-        main.row(2).performLongClick()
-        assertEquals(listOf("Box", "Cherry", "Melon"), main.names())
-        assertEquals(View.VISIBLE, main.row(0).findViewById<View>(R.id.element_pin).visibility)
-        assertEquals(View.GONE, main.row(1).findViewById<View>(R.id.element_pin).visibility)
-        assertEquals(listOf("Box", "Cherry", "Melon"), open<MainActivity>().names())
-        main.row(0).performLongClick()
-        assertEquals(listOf("Cherry", "Melon", "Box"), main.names())
-        assertEquals(fruit, saved)
+    fun `the element screen shows date and time of the last count`() {
+        val screen = edit("Cherry")
+        assertTrue(screen.text(R.id.last), screen.text(R.id.last).startsWith("Last count: Dec 30, 2026, 12:00"))
+        assertFalse(edit("Box").findViewById<View>(R.id.last).isShown)
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // Measures text like a phone does.
+    @Config(qualifiers = "w360dp-h740dp")
+    fun `twelve elements fit on the screen`() {
+        val elements = List(30) { Element("Element $it", 100, mapOf("Color" to "red", "Size" to "small"), listOf(noon)) }
+        val list = main(fruit.copy(elements = elements)).findViewById<ListView>(R.id.elements)
+        val visible = (0 until list.childCount).count { list.getChildAt(it).bottom <= list.height }
+        assertTrue("$visible", visible >= 12)
     }
 
     @Test
@@ -560,6 +565,8 @@ class ScreensTest {
         assertTrue(saved.element("Melon")!!.pinned)
         val main = open<MainActivity>()
         assertEquals("Melon", main.names()[0])
+        assertEquals(View.VISIBLE, main.row(0).findViewById<View>(R.id.element_pin).visibility)
+        assertEquals(View.GONE, main.row(1).findViewById<View>(R.id.element_pin).visibility)
         main.row(0).performClick()
         assertTrue(main.next<ElementActivity>().findViewById<CheckBox>(R.id.pinned).isChecked)
     }
@@ -734,9 +741,9 @@ class ScreensTest {
     }
 
     @Test
-    fun `one tap copies the name`() {
+    fun `a long press copies the name`() {
         val main = main()
-        main.row(1).findViewById<View>(R.id.copy).performClick()
+        main.row(1).performLongClick()
         idle()
         val clip = app.getSystemService(ClipboardManager::class.java).primaryClip!!
         assertEquals("Melon", clip.getItemAt(0).text)

@@ -12,10 +12,10 @@ Proposed
 
 ## Acceptance criteria
 
-- AC-1: One tap on a button at the element in the list copies its name, and nothing else, to the clipboard.
+- AC-1: A long press on an element in the list copies its name, and nothing else, to the clipboard.
 - AC-2: The app or Android confirms that the name was copied.
 
 ## Verification
 
-- AC-1: Test `one tap copies the name` in [screen tests](../../app/src/test/java/io/github/smowheer/stats/ScreensTest.kt)
-- AC-2: Test `one tap copies the name` in [screen tests](../../app/src/test/java/io/github/smowheer/stats/ScreensTest.kt)
+- AC-1: Test `a long press copies the name` in [screen tests](../../app/src/test/java/io/github/smowheer/stats/ScreensTest.kt)
+- AC-2: Test `a long press copies the name` in [screen tests](../../app/src/test/java/io/github/smowheer/stats/ScreensTest.kt)

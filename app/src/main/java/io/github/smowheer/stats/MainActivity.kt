@@ -12,7 +12,6 @@ import android.os.Build
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
-import android.text.format.DateUtils
 import android.view.View
 import android.view.ViewGroup
 import android.widget.BaseAdapter
@@ -28,7 +27,6 @@ import java.io.IOException
 import java.text.NumberFormat
 import java.time.LocalDate
 import java.time.OffsetDateTime
-import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 
 /** The list of elements: find, count, sort and filter. Tapping an element opens it. */
@@ -317,11 +315,12 @@ class MainActivity : Activity() {
             row.findViewById<TextView>(R.id.element_last).apply {
                 val last = element.times.lastOrNull()
                 visibility = if (last == null) View.GONE else View.VISIBLE
-                text = last?.let { getString(R.string.last_count, describe(it)) }
+                text = last?.let { shortTime(context, it) }
+                contentDescription = last?.let { getString(R.string.last_count, fullTime(context, it)) }
             }
             row.findViewById<TextView>(R.id.element_values).apply {
                 text = store.stats.categories.mapNotNull { element.values[it.name] }.joinToString("  ·  ")
-                visibility = if (text.isEmpty()) View.INVISIBLE else View.VISIBLE
+                visibility = if (text.isEmpty()) View.GONE else View.VISIBLE
             }
             row.findViewById<TextView>(R.id.element_count).text = element.count.toString()
             fun button(id: Int, description: Int, change: () -> Stats) = row.findViewById<View>(id).apply {
@@ -336,10 +335,6 @@ class MainActivity : Activity() {
                 store.stats.countUp(element.name, OffsetDateTime.now().truncatedTo(ChronoUnit.SECONDS))
             }
             button(R.id.minus, R.string.count_down) { store.stats.countDown(element.name) }
-            row.findViewById<View>(R.id.copy).apply {
-                contentDescription = getString(R.string.copy_name, element.name)
-                setOnClickListener { copy(element.name) }
-            }
             row.setOnClickListener {
                 startActivity(
                     Intent(this@MainActivity, ElementActivity::class.java)
@@ -347,8 +342,7 @@ class MainActivity : Activity() {
                 )
             }
             row.setOnLongClickListener {
-                store.stats = store.stats.togglePin(element.name)
-                refresh()
+                copy(element.name)
                 true
             }
             return row
@@ -361,16 +355,6 @@ class MainActivity : Activity() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
             Toast.makeText(this, getString(R.string.copied, name), Toast.LENGTH_SHORT).show()
         }
-    }
-
-    /** "today, 16:25" or "Dec 30, 16:25", and with the year if it is not this one. */
-    private fun describe(time: OffsetDateTime): String {
-        val millis = time.toInstant().toEpochMilli()
-        val clock = DateUtils.formatDateTime(this, millis, DateUtils.FORMAT_SHOW_TIME)
-        val today = time.atZoneSameInstant(ZoneId.systemDefault()).toLocalDate() == LocalDate.now()
-        val day = if (today) getString(R.string.today)
-        else DateUtils.formatDateTime(this, millis, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH)
-        return "$day, $clock"
     }
 
     private companion object {

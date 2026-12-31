@@ -5,109 +5,101 @@
     android:layout_height="wrap_content"
     android:background="?android:attr/selectableItemBackground"
     android:gravity="center_vertical"
-    android:orientation="vertical"
-    android:minHeight="68dp"
-    android:paddingStart="16dp"
-    android:paddingTop="6dp"
-    android:paddingEnd="12dp"
-    android:paddingBottom="0dp">
+    android:minHeight="42dp"
+    android:paddingStart="12dp"
+    android:paddingTop="2dp"
+    android:paddingEnd="8dp"
+    android:paddingBottom="2dp">
 
     <LinearLayout
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical">
+        android:layout_weight="1"
+        android:orientation="vertical">
 
         <LinearLayout
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical">
+            android:gravity="center_vertical">
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical">
-
-                <ImageView
-                    android:id="@+id/element_pin"
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
-                    android:layout_marginEnd="4dp"
-                    android:contentDescription="@string/pinned"
-                    android:src="@drawable/ic_pin" />
-
-                <TextView
-                    android:id="@+id/element_name"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:maxLines="2"
-                    android:textColor="?android:attr/textColorPrimary"
-                    android:textSize="18sp" />
-            </LinearLayout>
+            <ImageView
+                android:id="@+id/element_pin"
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:layout_marginEnd="3dp"
+                android:contentDescription="@string/pinned"
+                android:src="@drawable/ic_pin" />
 
             <TextView
-                android:id="@+id/element_last"
-                android:layout_width="match_parent"
+                android:id="@+id/element_name"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:textSize="13sp" />
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:maxLines="2"
+                android:textColor="?android:attr/textColorPrimary"
+                android:textSize="16sp" />
         </LinearLayout>
 
-        <Button
-            android:id="@+id/minus"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="@drawable/button_minus"
-            android:stateListAnimator="@null"
-            android:text="−"
-            android:textColor="@color/on_idle"
-            android:textSize="22sp" />
+        <TextView
+            android:id="@+id/element_values"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:includeFontPadding="false"
+            android:paddingTop="1dp"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <Button
+        android:id="@+id/minus"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:layout_marginStart="6dp"
+        android:background="@drawable/button_minus"
+        android:includeFontPadding="false"
+        android:padding="0dp"
+        android:stateListAnimator="@null"
+        android:text="−"
+        android:textColor="@color/on_idle"
+        android:textSize="18sp" />
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:gravity="center_horizontal"
+        android:minWidth="46dp"
+        android:orientation="vertical"
+        android:paddingStart="3dp"
+        android:paddingEnd="3dp">
 
         <TextView
             android:id="@+id/element_count"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:gravity="center"
-            android:minWidth="52dp"
-            android:paddingStart="6dp"
-            android:paddingEnd="6dp"
+            android:includeFontPadding="false"
             android:textColor="?android:attr/textColorPrimary"
-            android:textSize="20sp"
+            android:textSize="16sp"
             android:textStyle="bold" />
 
-        <Button
-            android:id="@+id/plus"
-            android:layout_width="68dp"
-            android:layout_height="56dp"
-            android:background="@drawable/button_plus"
-            android:stateListAnimator="@null"
-            android:text="+"
-            android:textColor="@color/on_accent"
-            android:textSize="28sp" />
-    </LinearLayout>
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_vertical">
-
         <TextView
-            android:id="@+id/element_values"
-            android:layout_width="0dp"
+            android:id="@+id/element_last"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:paddingBottom="6dp"
-            android:textSize="13sp" />
-
-        <ImageButton
-            android:id="@+id/copy"
-            style="?android:attr/borderlessButtonStyle"
-            android:layout_width="68dp"
-            android:layout_height="40dp"
-            android:minHeight="0dp"
-            android:padding="10dp"
-            android:scaleType="fitCenter"
-            android:src="@drawable/ic_copy" />
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:textSize="10sp" />
     </LinearLayout>
+
+    <Button
+        android:id="@+id/plus"
+        android:layout_width="48dp"
+        android:layout_height="38dp"
+        android:background="@drawable/button_plus"
+        android:includeFontPadding="false"
+        android:padding="0dp"
+        android:stateListAnimator="@null"
+        android:text="+"
+        android:textColor="@color/on_accent"
+        android:textSize="22sp" />
 </LinearLayout>

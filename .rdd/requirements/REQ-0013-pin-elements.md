@@ -14,11 +14,10 @@ Proposed
 ## Acceptance criteria
 
 - AC-1: Pinned elements are above all others, with every sorting.
-- AC-2: A long press on an element in the list pins it, or unpins it if it is pinned.
-- AC-3: The screen for an element also shows whether it is pinned, and can change it.
-- AC-4: The list marks pinned elements.
-- AC-5: A search or a filter also applies to pinned elements.
-- AC-6: Pins are still set after the app is closed and opened again, and are part of an exported file.
+- AC-2: The screen for an element shows whether it is pinned, and can change it.
+- AC-3: The list marks pinned elements.
+- AC-4: A search or a filter also applies to pinned elements.
+- AC-5: Pins are still set after the app is closed and opened again, and are part of an exported file.
 
 ## Out of scope
 
@@ -27,9 +26,8 @@ Proposed
 ## Verification
 
 - AC-1: Test `pinned elements come first` in [model tests](../../app/src/test/java/io/github/smowheer/stats/StatsTest.kt)
-- AC-2: Test `a long press pins and unpins` in [screen tests](../../app/src/test/java/io/github/smowheer/stats/ScreensTest.kt)
+- AC-2: Test `an element is pinned on its screen` in [screen tests](../../app/src/test/java/io/github/smowheer/stats/ScreensTest.kt)
 - AC-3: Test `an element is pinned on its screen` in [screen tests](../../app/src/test/java/io/github/smowheer/stats/ScreensTest.kt)
-- AC-4: Test `a long press pins and unpins` in [screen tests](../../app/src/test/java/io/github/smowheer/stats/ScreensTest.kt)
-- AC-5: Test `pinned elements come first` in [model tests](../../app/src/test/java/io/github/smowheer/stats/StatsTest.kt)
-- AC-6: Test `a long press pins and unpins` in [screen tests](../../app/src/test/java/io/github/smowheer/stats/ScreensTest.kt)
-- AC-6: Test `the file is readable text` in [model tests](../../app/src/test/java/io/github/smowheer/stats/StatsTest.kt)
+- AC-4: Test `pinned elements come first` in [model tests](../../app/src/test/java/io/github/smowheer/stats/StatsTest.kt)
+- AC-5: Test `an element is pinned on its screen` in [screen tests](../../app/src/test/java/io/github/smowheer/stats/ScreensTest.kt)
+- AC-5: Test `the file is readable text` in [model tests](../../app/src/test/java/io/github/smowheer/stats/StatsTest.kt)

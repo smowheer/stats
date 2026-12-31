@@ -15,7 +15,7 @@
     <string name="categories">Categories</string>
     <string name="add_named">Add “%1$s”</string>
     <string name="add_element">Add element</string>
-    <string name="empty">Nothing to count yet. Type a name above to add the first element. A long press on an element pins it to the top.</string>
+    <string name="empty">Nothing to count yet. Type a name above to add the first element. A long press on an element copies its name.</string>
     <string name="no_match">Nothing matches.</string>
     <string name="count_up">Count %1$s up</string>
     <string name="count_down">Count %1$s down</string>
@@ -59,7 +59,7 @@
     <string name="error_value_exists">This value already exists</string>
     <string name="error_count">Enter a whole number</string>
     <string name="unreadable">The saved data can’t be read. The file was left unchanged, so nothing is lost. A newer version of the app may be able to read it.</string>
-    <string name="last_count">Last: %1$s</string>
+    <string name="last_count">Last count: %1$s</string>
     <string name="today">today</string>
     <string name="pin">Pin to the top of the list</string>
     <string name="pinned">Pinned</string>
@@ -82,7 +82,6 @@
     <string name="lucky_message">Count: %1$d\n%2$s</string>
     <string name="lucky_another">Another</string>
     <string name="lucky_show">Show in list</string>
-    <string name="copy_name">Copy the name %1$s</string>
     <string name="copied">Copied “%1$s”</string>
     <string name="more">More</string>
     <string name="export_file">Export to a file</string>

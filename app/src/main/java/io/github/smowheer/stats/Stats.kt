@@ -103,8 +103,6 @@ data class Stats(val categories: List<Category> = emptyList(), val elements: Lis
     fun countDown(name: String): Stats =
         change(name) { if (it.count == 0L) it else it.copy(count = it.count - 1, times = it.times.dropLast(1)) }
 
-    fun togglePin(name: String): Stats = change(name) { it.copy(pinned = !it.pinned) }
-
     private fun change(name: String, change: (Element) -> Element): Stats =
         copy(elements = elements.map { if (it.name == name) change(it) else it })
 

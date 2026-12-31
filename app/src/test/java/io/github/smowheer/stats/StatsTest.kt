@@ -18,6 +18,8 @@ class StatsTest {
         ),
     )
 
+    private fun Stats.pin(name: String) = save(name, element(name)!!.copy(pinned = true))
+
     private fun names(query: String = "", filters: Filters = emptyMap(), sort: Sort = Sort.NAME) =
         stats.find(query, filters, sort).map { it.name }
 
@@ -40,7 +42,7 @@ class StatsTest {
         assertEquals(listOf("cherry", "Box", "Melon", "Äpfel"), counted.find("", emptyMap(), Sort.LAST).map { it.name })
         val back = counted.countDown("cherry").countDown("cherry")
         assertEquals(listOf("Box", "Melon", "Äpfel", "cherry"), back.find("", emptyMap(), Sort.LAST).map { it.name })
-        val pinned = counted.togglePin("Äpfel").find("", emptyMap(), Sort.LAST).map { it.name }
+        val pinned = counted.pin("Äpfel").find("", emptyMap(), Sort.LAST).map { it.name }
         assertEquals(listOf("Äpfel", "cherry", "Box", "Melon"), pinned)
     }
 
@@ -56,7 +58,7 @@ class StatsTest {
         assertEquals(listOf("cherry", "Melon", "Äpfel", "Box"), names(Sort.LAST, true))
         assertEquals(listOf("Melon", "cherry", "Äpfel", "Box"), names(Sort.LAST, false))
         // Equal counts stay alphabetical, and pins stay on top.
-        val ties = stats.togglePin("Box").find("", emptyMap(), Sort.COUNT, false).map { it.name }
+        val ties = stats.pin("Box").find("", emptyMap(), Sort.COUNT, false).map { it.name }
         assertEquals(listOf("Box", "Melon", "Äpfel", "cherry"), ties)
     }
 
@@ -81,7 +83,7 @@ class StatsTest {
 
     @Test
     fun `pinned elements come first`() {
-        val pinned = stats.togglePin("Melon").togglePin("cherry")
+        val pinned = stats.pin("Melon").pin("cherry")
         fun names(query: String, filters: Filters, sort: Sort) = pinned.find(query, filters, sort).map { it.name }
         assertEquals(listOf("cherry", "Melon", "Box", "Äpfel"), names("", emptyMap(), Sort.COUNT))
         assertEquals(listOf("cherry", "Melon", "Äpfel", "Box"), names("", emptyMap(), Sort.NAME))
@@ -124,7 +126,7 @@ class StatsTest {
         assertEquals("counted\t2026-12-31T09:05+01:00", text.lines()[5])
         assertEquals(stats, Stats.fromText(text))
         assertEquals(Stats(), Stats.fromText(Stats().toText()))
-        val pinned = stats.togglePin("Melon")
+        val pinned = stats.pin("Melon")
         assertEquals("pinned", pinned.toText().lines()[5])
         assertEquals(pinned, Stats.import(pinned.toText()))
     }
