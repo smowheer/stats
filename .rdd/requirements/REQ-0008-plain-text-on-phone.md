@@ -24,4 +24,4 @@ Approved by Smowheer on 2026-12-31
 - AC-2: Test `the file is readable text` in [model tests](../../app/src/test/java/io/github/smowheer/stats/StatsTest.kt)
 - AC-3: Test `an unreadable file is reported and left unchanged` in [screen tests](../../app/src/test/java/io/github/smowheer/stats/ScreensTest.kt)
 - AC-4: Test `the app has no internet permission` in [screen tests](../../app/src/test/java/io/github/smowheer/stats/ScreensTest.kt)
-- AC-5: Unverified: no update has been installed over an older version on a phone yet.
+- AC-5: Review in [RDD reviews](../../docs/rdd-reviews.md) on 2026-12-31 at `b4e8c36`

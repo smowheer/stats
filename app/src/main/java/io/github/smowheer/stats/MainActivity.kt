@@ -22,6 +22,8 @@ import android.widget.ListView
 import android.widget.PopupMenu
 import android.widget.TextView
 import android.widget.Toast
+import android.window.OnBackInvokedCallback
+import android.window.OnBackInvokedDispatcher
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.text.NumberFormat
@@ -34,6 +36,7 @@ class MainActivity : Activity() {
     private lateinit var store: Store
     private lateinit var search: EditText
     private lateinit var colors: CategoryColors
+    private var handlesBack = false
     private val filters = linkedMapOf<String, MutableSet<String?>>()
     private val prefs by lazy { getSharedPreferences("settings", Context.MODE_PRIVATE) }
 
@@ -57,7 +60,10 @@ class MainActivity : Activity() {
         search.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
-            override fun afterTextChanged(s: Editable?) = refresh()
+            override fun afterTextChanged(s: Editable?) {
+                handleBack(!s.isNullOrEmpty())
+                refresh()
+            }
         })
         findViewById<View>(R.id.clear_search).setOnClickListener { search.setText("") }
         findViewById<View>(R.id.sort).setOnClickListener {
@@ -87,6 +93,28 @@ class MainActivity : Activity() {
                 }
             }.show()
         }
+    }
+
+    /** Since Android 13, an app says beforehand whether it handles going back. Otherwise Android does. */
+    private val clearOnBack: OnBackInvokedCallback? by lazy {
+        if (Build.VERSION.SDK_INT >= 33) OnBackInvokedCallback { search.setText("") } else null
+    }
+
+    private fun handleBack(searching: Boolean) {
+        if (Build.VERSION.SDK_INT < 33 || searching == handlesBack) return
+        handlesBack = searching
+        if (searching) {
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, clearOnBack!!)
+        } else {
+            onBackInvokedDispatcher.unregisterOnBackInvokedCallback(clearOnBack!!)
+        }
+    }
+
+    /** Only called before Android 13. */
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        @Suppress("DEPRECATION")
+        if (search.text.isEmpty()) super.onBackPressed() else search.setText("")
     }
 
     override fun onResume() {

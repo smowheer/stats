@@ -20,6 +20,7 @@ import android.widget.EditText
 import android.widget.ListView
 import android.widget.TextView
 import android.widget.ToggleButton
+import android.window.OnBackInvokedCallback
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -795,4 +796,32 @@ class ScreensTest {
     @Test
     @Config(qualifiers = "night")
     fun `category colors are readable in the dark`() = checkColors(Color.parseColor("#303030"))
+
+    /** What Android calls when the user goes back, or null if it closes the screen itself. */
+    private fun MainActivity.backCallback(): OnBackInvokedCallback? {
+        val dispatcher = window.decorView.findOnBackInvokedDispatcher()!!
+        return dispatcher.javaClass.getMethod("getTopCallback").invoke(dispatcher) as OnBackInvokedCallback?
+    }
+
+    @Test
+    fun `going back clears the search first`() {
+        val main = main()
+        val closes = if (Build.VERSION.SDK_INT >= 33) main.backCallback() else null
+        repeat(2) {
+            main.type(R.id.search, "mel")
+            @Suppress("DEPRECATION")
+            if (Build.VERSION.SDK_INT >= 33) main.backCallback()!!.onBackInvoked() else main.onBackPressed()
+            idle()
+            assertEquals("", main.text(R.id.search))
+            assertEquals(3, main.names().size)
+            assertFalse(main.isFinishing)
+        }
+        if (Build.VERSION.SDK_INT >= 33) {
+            assertEquals(closes, main.backCallback())
+        } else {
+            @Suppress("DEPRECATION")
+            main.onBackPressed()
+            assertTrue(main.isFinishing)
+        }
+    }
 }

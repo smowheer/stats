@@ -22,6 +22,8 @@ With the Android SDK installed:
 
     ./gradlew testDebugUnitTest assembleDebug
 
+Every pull request runs the same tests and build.
+
 The APK is written to `app/build/outputs/apk/debug/`. It is signed with the debug key of the computer
 that built it, and Android won't install an APK over one signed with another key. To sign with a key
 of your own, whose alias is `stats`, set `STATS_KEYSTORE` and `STATS_KEYSTORE_PASSWORD` and run
