@@ -6,9 +6,12 @@ import android.app.AlertDialog
 import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Looper
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
@@ -516,10 +519,10 @@ class ScreensTest {
     @GraphicsMode(GraphicsMode.Mode.NATIVE) // Measures text like a phone does.
     fun `the list shows all values in full`() {
         val names = List(9) { "Category $it" }
-        val values = names.associateWith { "a rather long value of $it" }
+        val values = names.associateWith { "a rather long value for ${it.lowercase()}" }
         val main = main(Stats(names.map { Category(it, listOf(values.getValue(it))) }, listOf(Element("Plum", 0, values))))
         val text = main.findViewById<ListView>(R.id.elements).getChildAt(0).findViewById<TextView>(R.id.element_values)
-        assertEquals(names.joinToString("  ·  ") { values.getValue(it) }, text.text.toString())
+        assertEquals(names.joinToString("  ") { values.getValue(it) }, text.text.toString())
         assertTrue(text.lineCount > 1)
         assertTrue(text.height >= text.layout.height)
         assertTrue((0 until text.lineCount).all { text.layout.getEllipsisCount(it) == 0 })
@@ -701,7 +704,7 @@ class ScreensTest {
         assertEquals(listOf("Size", "AB", "Kind", "Look", "Form"), saved.categories.map { it.name })
         assertEquals(tree.elements, saved.elements)
         val row = open<MainActivity>().row(0)
-        assertEquals("s  ·  A  ·  x  ·  l", row.findViewById<TextView>(R.id.element_values).text.toString())
+        assertEquals("s  A  x  l", row.findViewById<TextView>(R.id.element_values).text.toString())
         // A category takes its subcategories along.
         list.drag("AB", "Size", toBottom = false)
         assertEquals(listOf("AB", "Kind", "Look", "Form", "Size"), saved.categories.map { it.name })
@@ -752,4 +755,44 @@ class ScreensTest {
         assertEquals(expected, ShadowToast.getTextOfLatestToast())
         assertEquals(fruit, saved)
     }
+
+    /** The parts of a colored text with their colors. */
+    private fun colored(view: TextView): List<Pair<String, Int>> {
+        val text = view.text as Spanned
+        return text.getSpans(0, text.length, ForegroundColorSpan::class.java)
+            .map { text.substring(text.getSpanStart(it), text.getSpanEnd(it)) to it.foregroundColor }
+    }
+
+    @Test
+    fun `values have the color of their category`() {
+        val main = main(
+            fruit.saveCategory("Size", "Size", listOf("small" to "small size", "big" to "big size"), null),
+        )
+        val legend = colored(main.findViewById(R.id.legend))
+        assertEquals(listOf("Color", "Size"), legend.map { it.first })
+        val values = main.row(0).findViewById<TextView>(R.id.element_values)
+        assertEquals(listOf("red" to legend[0].second, "small" to legend[1].second), colored(values))
+        assertEquals("Color: red, Size: small size", values.contentDescription)
+        assertEquals("small size", saved.element("Cherry")!!.values["Size"])
+        assertFalse(main(Stats()).findViewById<View>(R.id.legend).isShown)
+    }
+
+    private fun checkColors(background: Int) {
+        val main = main(Stats(List(11) { Category("C$it", listOf("v")) }))
+        val colors = colored(main.findViewById(R.id.legend)).map { it.second }
+        assertEquals(10, colors.toSet().size)
+        assertEquals(colors[0], colors[10])
+        // 4.5 is what the accessibility guidelines ask for.
+        for (color in colors) for (behind in listOf(background, main.getColor(R.color.legend))) {
+            val (dark, light) = listOf(color, behind).map { Color.luminance(it) }.sorted()
+            assertTrue(Integer.toHexString(color), (light + 0.05) / (dark + 0.05) >= 4.5)
+        }
+    }
+
+    @Test
+    fun `category colors are different and readable`() = checkColors(Color.parseColor("#FAFAFA"))
+
+    @Test
+    @Config(qualifiers = "night")
+    fun `category colors are readable in the dark`() = checkColors(Color.parseColor("#303030"))
 }

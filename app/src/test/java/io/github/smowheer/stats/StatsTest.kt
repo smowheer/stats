@@ -298,4 +298,12 @@ class StatsTest {
         // A count that can't be read is not taken for a part of the name.
         assertEquals(Problem.NO_COUNT, readBatch("name 1.5", " ", Stats()).single().problem)
     }
+
+    @Test
+    fun `values are shown without the name of their category`() {
+        fun short(name: String, vararg values: String) = Category(name, values.toList()).shortValues.values.toList()
+        assertEquals(listOf("small", "middle", "large"), short("A", "small A", "middle a", "A large"))
+        assertEquals(listOf("Apple", "A", "dark red"), short("A", "Apple", "A", "dark A red"))
+        assertEquals(listOf("small A", "small"), short("A", "small A", "small"))
+    }
 }

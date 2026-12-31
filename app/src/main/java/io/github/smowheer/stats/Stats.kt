@@ -12,6 +12,18 @@ import java.util.Locale
  */
 data class Category(val name: String, val values: List<String>, val parent: Parent? = null) {
     val title: String get() = if (parent == null) name else "${parent.value} › $name"
+
+    /**
+     * The values without the name of the category, by the full value: "small A" is "small" in the category
+     * "A". All stay as they are if two would look the same.
+     */
+    val shortValues: Map<String, String> by lazy {
+        val short = values.associateWith { value ->
+            value.split(' ').filterNot { same(it, name) }.joinToString(" ").ifEmpty { value }
+        }
+        if (short.values.distinctBy { it.lowercase(Locale.ROOT) }.size == values.size) short
+        else values.associateWith { it }
+    }
 }
 
 /** One [value] of the category called [category]. */

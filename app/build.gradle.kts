@@ -15,8 +15,8 @@ android {
         applicationId = "io.github.smowheer.stats"
         minSdk = 26
         targetSdk = 36
-        versionCode = 11
-        versionName = "0.10"
+        versionCode = 12
+        versionName = "0.11"
     }
 
     signingConfigs {

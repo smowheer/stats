@@ -33,6 +33,7 @@ import java.time.temporal.ChronoUnit
 class MainActivity : Activity() {
     private lateinit var store: Store
     private lateinit var search: EditText
+    private lateinit var colors: CategoryColors
     private val filters = linkedMapOf<String, MutableSet<String?>>()
     private val prefs by lazy { getSharedPreferences("settings", Context.MODE_PRIVATE) }
 
@@ -101,7 +102,17 @@ class MainActivity : Activity() {
             return
         }
         dropOldFilters()
+        showCategories()
         refresh()
+    }
+
+    /** Shows which color stands for which category. */
+    private fun showCategories() {
+        colors = CategoryColors(this, store.stats.categories)
+        findViewById<TextView>(R.id.legend).apply {
+            text = colors.write { it.name }
+            visibility = if (text.isEmpty()) View.GONE else View.VISIBLE
+        }
     }
 
     /** Categories and values may have been renamed or removed since they were selected. */
@@ -266,6 +277,7 @@ class MainActivity : Activity() {
             .setPositiveButton(R.string.replace) { _, _ ->
                 store.stats = new
                 dropOldFilters()
+                showCategories()
                 refresh()
             }
             .show()
@@ -319,7 +331,12 @@ class MainActivity : Activity() {
                 contentDescription = last?.let { getString(R.string.last_count, fullTime(context, it)) }
             }
             row.findViewById<TextView>(R.id.element_values).apply {
-                text = store.stats.categories.mapNotNull { element.values[it.name] }.joinToString("  ·  ")
+                text = colors.write { category ->
+                    element.values[category.name]?.let { category.shortValues[it] ?: it }
+                }
+                contentDescription = store.stats.categories
+                    .mapNotNull { category -> element.values[category.name]?.let { "${category.name}: $it" } }
+                    .joinToString()
                 visibility = if (text.isEmpty()) View.GONE else View.VISIBLE
             }
             row.findViewById<TextView>(R.id.element_count).text = element.count.toString()
