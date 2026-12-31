@@ -10,6 +10,7 @@ import android.os.Looper
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.ListView
 import android.widget.TextView
@@ -511,5 +512,44 @@ class ScreensTest {
         assertTrue(text.lineCount > 1)
         assertTrue(text.height >= text.layout.height)
         assertTrue((0 until text.lineCount).all { text.layout.getEllipsisCount(it) == 0 })
+    }
+
+    @Test
+    fun `the list shows the last count`() {
+        val main = main()
+        fun last(at: Int) = main.row(at).findViewById<TextView>(R.id.element_last)
+        assertTrue(last(0).text.startsWith("Last: Dec 30"))
+        assertEquals(View.GONE, last(1).visibility)
+        main.row(0).findViewById<View>(R.id.plus).performClick()
+        assertTrue(last(0).text.startsWith("Last: today, "))
+        main.row(0).findViewById<View>(R.id.minus).performClick()
+        assertTrue(last(0).text.startsWith("Last: Dec 30"))
+    }
+
+    @Test
+    fun `a long press pins and unpins`() {
+        val main = main()
+        main.row(2).performLongClick()
+        assertEquals(listOf("Box", "Cherry", "Melon"), main.names())
+        assertEquals(View.VISIBLE, main.row(0).findViewById<View>(R.id.element_pin).visibility)
+        assertEquals(View.GONE, main.row(1).findViewById<View>(R.id.element_pin).visibility)
+        assertEquals(listOf("Box", "Cherry", "Melon"), open<MainActivity>().names())
+        main.row(0).performLongClick()
+        assertEquals(listOf("Cherry", "Melon", "Box"), main.names())
+        assertEquals(fruit, saved)
+    }
+
+    @Test
+    fun `an element is pinned on its screen`() {
+        val screen = edit("Melon")
+        val pin = screen.findViewById<CheckBox>(R.id.pinned)
+        assertFalse(pin.isChecked)
+        pin.performClick()
+        screen.tap(R.id.save)
+        assertTrue(saved.element("Melon")!!.pinned)
+        val main = open<MainActivity>()
+        assertEquals("Melon", main.names()[0])
+        main.row(0).performClick()
+        assertTrue(main.next<ElementActivity>().findViewById<CheckBox>(R.id.pinned).isChecked)
     }
 }

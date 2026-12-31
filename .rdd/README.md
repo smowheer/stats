@@ -37,6 +37,7 @@ documentation.
 - [REQ-0010: Export and import the data](requirements/REQ-0010-export-import.md)
 - [REQ-0011: Define subcategories for a single value](requirements/REQ-0011-subcategories.md)
 - [REQ-0012: Show all category values in the list](requirements/REQ-0012-values-in-list.md)
+- [REQ-0013: Pin elements to the top](requirements/REQ-0013-pin-elements.md)
 
 ## ADRs
 

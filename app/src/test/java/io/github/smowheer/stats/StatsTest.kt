@@ -52,6 +52,16 @@ class StatsTest {
     }
 
     @Test
+    fun `pinned elements come first`() {
+        val pinned = stats.togglePin("Melon").togglePin("cherry")
+        fun names(query: String, filters: Filters, sort: Sort) = pinned.find(query, filters, sort).map { it.name }
+        assertEquals(listOf("cherry", "Melon", "Box", "Äpfel"), names("", emptyMap(), Sort.COUNT))
+        assertEquals(listOf("cherry", "Melon", "Äpfel", "Box"), names("", emptyMap(), Sort.NAME))
+        assertEquals(listOf("cherry", "Äpfel"), names("", mapOf("Color" to setOf("red")), Sort.NAME))
+        assertEquals(listOf("Äpfel"), names("ä", emptyMap(), Sort.NAME))
+    }
+
+    @Test
     fun `search applies on top of the filter`() =
         assertEquals(listOf("cherry"), names("ch", mapOf("Color" to setOf("red"))))
 
@@ -80,12 +90,15 @@ class StatsTest {
     @Test
     fun `the file is readable text`() {
         val text = stats.toText()
-        assertEquals("stats 3\ncategory\tColor\tred\tgreen\n", text.lines().take(2).joinToString("\n") + "\n")
+        assertEquals("stats 4\ncategory\tColor\tred\tgreen\n", text.lines().take(2).joinToString("\n") + "\n")
         assertEquals("element\tcherry\t5\tColor\tred\tSize\tsmall", text.lines()[3])
         assertEquals("element\tMelon\t2\tColor\tgreen\tSize\tbig", text.lines()[4])
         assertEquals("counted\t2026-12-31T09:05+01:00", text.lines()[5])
         assertEquals(stats, Stats.fromText(text))
         assertEquals(Stats(), Stats.fromText(Stats().toText()))
+        val pinned = stats.togglePin("Melon")
+        assertEquals("pinned", pinned.toText().lines()[5])
+        assertEquals(pinned, Stats.import(pinned.toText()))
     }
 
     @Test
@@ -94,7 +107,7 @@ class StatsTest {
             "element\tA", "element\tA\tmany", "other", "counted\t2026-12-31T09:05+01:00",
             "element\tA\t1\ncounted\ttoday", "element\tA\t0\ncounted\t2026-12-31T09:05+01:00",
         )
-        for (text in listOf("", "stats 4\n") + lines.map { "stats 2\n$it\n" }) {
+        for (text in listOf("", "stats 5\n") + lines.map { "stats 2\n$it\n" }) {
             assertThrows(FormatException::class.java) { Stats.fromText(text) }
         }
     }

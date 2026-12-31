@@ -1,6 +1,6 @@
 # REQ-0009: Record when each count happened
 
-The app shall save the date and time of every count, from the first one on.
+The app shall save the date and time of every count, from the first one on, and show the last one.
 
 ## Status
 
@@ -17,10 +17,11 @@ Proposed
 - AC-3: Typing a higher count saves no times. Typing a count below the number of saved times removes the latest ones.
 - AC-4: Renaming an element, or changing its category values, keeps its times.
 - AC-5: Data from version 0.1 can still be opened. Its counts are kept, without times.
+- AC-6: The list shows for every element when it was last counted up, if that time was saved. After a tap on minus, this is the count before.
 
-## Open questions
+## Out of scope
 
-- What should the app show from the times, such as the last count, or counts per day or month? In this version they are only saved.
+- Showing the other times, or counts per day or month. All times are saved, so this can be added later.
 
 ## Verification
 
@@ -30,3 +31,4 @@ Proposed
 - AC-4: Test `name, count and values can be corrected` in [screen tests](../../app/src/test/java/io/github/smowheer/stats/ScreensTest.kt)
 - AC-4: Test `renaming a category and a value updates the elements` in [model tests](../../app/src/test/java/io/github/smowheer/stats/StatsTest.kt)
 - AC-5: Test `data from older versions still opens` in [model tests](../../app/src/test/java/io/github/smowheer/stats/StatsTest.kt)
+- AC-6: Test `the list shows the last count` in [screen tests](../../app/src/test/java/io/github/smowheer/stats/ScreensTest.kt)

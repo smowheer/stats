@@ -1,6 +1,7 @@
 # REQ-0003: Sort by count or name
 
-The app shall sort the list by count or by name.
+The app shall sort the list by count or by name. [Pinned elements](REQ-0013-pin-elements.md) come first and
+are sorted the same way among themselves.
 
 ## Status
 

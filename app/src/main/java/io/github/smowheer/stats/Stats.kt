@@ -20,12 +20,14 @@ data class Parent(val category: String, val value: String)
 /**
  * Something that is counted. [values] maps the name of a category to the value chosen in it. [times] are
  * the moments of the counts, oldest first. A typed count has none, so there can be fewer than [count].
+ * A [pinned] element is at the top of the list.
  */
 data class Element(
     val name: String,
     val count: Long = 0,
     val values: Map<String, String> = emptyMap(),
     val times: List<OffsetDateTime> = emptyList(),
+    val pinned: Boolean = false,
 ) {
     /** Sets a typed count. If it is below the number of times, the latest ones are dropped. */
     fun withCount(new: Long): Element =
@@ -77,7 +79,10 @@ data class Stats(val categories: List<Category> = emptyList(), val elements: Lis
                 searchable(element.name).contains(wanted) &&
                     filters.all { (category, values) -> values.isEmpty() || matches(element, category, values) }
             }
-            .sortedWith(if (sort == Sort.NAME) byName else compareByDescending<Element> { it.count }.then(byName))
+            .sortedWith(
+                compareByDescending<Element> { it.pinned }
+                    .then(if (sort == Sort.NAME) byName else compareByDescending<Element> { it.count }.then(byName)),
+            )
     }
 
     private fun matches(element: Element, category: String, wanted: Set<String?>): Boolean {
@@ -91,6 +96,8 @@ data class Stats(val categories: List<Category> = emptyList(), val elements: Lis
     /** Takes back the latest count, but never goes below 0. */
     fun countDown(name: String): Stats =
         change(name) { if (it.count == 0L) it else it.copy(count = it.count - 1, times = it.times.dropLast(1)) }
+
+    fun togglePin(name: String): Stats = change(name) { it.copy(pinned = !it.pinned) }
 
     private fun change(name: String, change: (Element) -> Element): Stats =
         copy(elements = elements.map { if (it.name == name) change(it) else it })
@@ -167,15 +174,16 @@ data class Stats(val categories: List<Category> = emptyList(), val elements: Lis
                 listOf("element", element.name, element.count.toString()) +
                     element.values.flatMap { listOf(it.key, it.value) },
             )
+            if (element.pinned) line(listOf("pinned"))
             element.times.forEach { line(listOf("counted", it.toString())) }
         }
     }
 
     companion object {
-        private const val HEADER = "stats 3"
+        private const val HEADER = "stats 4"
 
-        /** Older versions had no times (1) and no subcategories (2). The rest is the same. */
-        private val OLD_HEADERS = listOf("stats 1", "stats 2")
+        /** Older versions had no times (1), no subcategories (2), and no pins (3). The rest is the same. */
+        private val OLD_HEADERS = listOf("stats 1", "stats 2", "stats 3")
 
         /** Reads what [toText] wrote. Throws [FormatException] for anything else. */
         fun fromText(text: String): Stats = read(text) { _, _ -> }
@@ -236,6 +244,10 @@ data class Stats(val categories: List<Category> = emptyList(), val elements: Lis
                             require(element.count >= 0)
                             check(soFar, element)
                             elements += element
+                        }
+                        "pinned" -> {
+                            require(parts.size == 1 && elements.isNotEmpty())
+                            elements += elements.removeAt(elements.size - 1).copy(pinned = true)
                         }
                         "counted" -> {
                             require(parts.size == 2 && elements.isNotEmpty())

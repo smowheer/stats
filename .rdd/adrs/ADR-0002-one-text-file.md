@@ -16,17 +16,19 @@ format and its version. Every other line is one category or subcategory, one ele
 tabs between its parts:
 
 ```text
-stats 3
+stats 4
 category	Color	red	green
 subcategory	Color	red	Shade	light	dark
 element	Apple	12	Color	red	Shade	dark
+pinned
 counted	2026-12-31T16:25:32+01:00
 counted	2026-12-31T18:03:10+01:00
 ```
 
 A category line lists the name and the values. A subcategory line starts with the category and the value
 it belongs to, and comes after that category. An element line lists the name, the count, and then
-pairs of category and value. The times of its counts follow it, one per line and the oldest first, in
+pairs of category and value. If the element is pinned, a line that says so follows it. Then come the times
+of its counts, one per line and the oldest first, in
 the local time of the phone with its offset from UTC. Every change writes the complete file to a new copy, which then replaces
 the old one.
 
@@ -45,8 +47,8 @@ written or changed the text.
 - Values are stored by name, so renaming one has to change every element that uses it.
 - The total is stored besides the times, because a typed total has none. It can be higher than the
   number of times, but never lower.
-- Older versions wrote format 1, without times, and format 2, without subcategories. The app still
-  reads both.
+- Older versions wrote format 1, without times, format 2, without subcategories, and format 3, without
+  pins. The app still reads all of them.
 
 ## Alternatives considered
 

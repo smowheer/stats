@@ -29,7 +29,7 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp">
+                android:layout_marginBottom="4dp">
 
                 <EditText
                     android:id="@+id/name"
@@ -53,6 +53,15 @@
                     android:minHeight="48dp"
                     android:textSize="20sp" />
             </LinearLayout>
+
+            <CheckBox
+                android:id="@+id/pinned"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                android:minHeight="48dp"
+                android:text="@string/pin"
+                android:textSize="16sp" />
 
             <TextView
                 android:id="@+id/no_categories"

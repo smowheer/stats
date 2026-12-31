@@ -9,6 +9,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
+import android.text.format.DateUtils
 import android.view.View
 import android.view.ViewGroup
 import android.widget.BaseAdapter
@@ -23,6 +24,7 @@ import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.time.LocalDate
 import java.time.OffsetDateTime
+import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 
 /** The list of elements: find, count, sort and filter. Tapping an element opens it. */
@@ -248,6 +250,12 @@ class MainActivity : Activity() {
             val row = old ?: layoutInflater.inflate(R.layout.element_row, parent, false)
             val element = getItem(position)
             row.findViewById<TextView>(R.id.element_name).text = element.name
+            row.findViewById<View>(R.id.element_pin).visibility = if (element.pinned) View.VISIBLE else View.GONE
+            row.findViewById<TextView>(R.id.element_last).apply {
+                val last = element.times.lastOrNull()
+                visibility = if (last == null) View.GONE else View.VISIBLE
+                text = last?.let { getString(R.string.last_count, describe(it)) }
+            }
             row.findViewById<TextView>(R.id.element_values).apply {
                 text = store.stats.categories.mapNotNull { element.values[it.name] }.joinToString("  ·  ")
                 visibility = if (text.isEmpty()) View.GONE else View.VISIBLE
@@ -270,8 +278,23 @@ class MainActivity : Activity() {
                         .putExtra(ElementActivity.OLD_NAME, element.name),
                 )
             }
+            row.setOnLongClickListener {
+                store.stats = store.stats.togglePin(element.name)
+                refresh()
+                true
+            }
             return row
         }
+    }
+
+    /** "today, 16:25" or "Dec 30, 16:25", and with the year if it is not this one. */
+    private fun describe(time: OffsetDateTime): String {
+        val millis = time.toInstant().toEpochMilli()
+        val clock = DateUtils.formatDateTime(this, millis, DateUtils.FORMAT_SHOW_TIME)
+        val today = time.atZoneSameInstant(ZoneId.systemDefault()).toLocalDate() == LocalDate.now()
+        val day = if (today) getString(R.string.today)
+        else DateUtils.formatDateTime(this, millis, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH)
+        return "$day, $clock"
     }
 
     private companion object {

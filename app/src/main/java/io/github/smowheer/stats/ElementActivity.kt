@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toast
@@ -15,6 +16,7 @@ class ElementActivity : Activity() {
     private lateinit var store: Store
     private lateinit var name: EditText
     private lateinit var count: EditText
+    private lateinit var pinned: CheckBox
     private val chosen = mutableMapOf<String, String>()
     private var old: String? = null
 
@@ -24,6 +26,7 @@ class ElementActivity : Activity() {
         store = Store(this)
         name = findViewById(R.id.name)
         count = findViewById(R.id.count)
+        pinned = findViewById(R.id.pinned)
 
         old = intent.getStringExtra(OLD_NAME)
         val element = old?.let { store.stats.element(it) }
@@ -32,6 +35,7 @@ class ElementActivity : Activity() {
             chosen += element.values
             name.setText(element.name)
             count.setText(element.count.toString())
+            pinned.isChecked = element.pinned
         } else {
             name.setText(intent.getStringExtra(NEW_NAME))
             if (name.text.isEmpty()) name.requestFocus()
@@ -110,7 +114,8 @@ class ElementActivity : Activity() {
             newCount == null || newCount < 0 -> count.fail(R.string.error_count)
             else -> {
                 val before = old?.let { store.stats.element(it) } ?: Element(newName)
-                val element = before.copy(name = newName, values = chosen.toMap()).withCount(newCount)
+                val element = before.copy(name = newName, values = chosen.toMap(), pinned = pinned.isChecked)
+                    .withCount(newCount)
                 store.stats = store.stats.save(old, element)
                 return true
             }
@@ -123,6 +128,7 @@ class ElementActivity : Activity() {
         Toast.makeText(this, getString(R.string.saved, clean(name.text)), Toast.LENGTH_SHORT).show()
         name.setText("")
         count.setText("")
+        pinned.isChecked = false
         name.requestFocus()
     }
 
