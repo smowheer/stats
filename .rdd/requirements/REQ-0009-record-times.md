@@ -1,0 +1,32 @@
+# REQ-0009: Record when each count happened
+
+The app shall save the date and time of every count, from the first one on.
+
+## Status
+
+Proposed
+
+## Goal
+
+[G-0001: Count anything in seconds](../goals/G-0001-count-in-seconds.md)
+
+## Acceptance criteria
+
+- AC-1: Every tap on plus saves the date and time of the tap, to the second and in the phone's local time.
+- AC-2: A tap on minus also removes the element's latest saved time.
+- AC-3: Typing a higher count saves no times. Typing a count below the number of saved times removes the latest ones.
+- AC-4: Renaming an element, or changing its category values, keeps its times.
+- AC-5: Data from version 0.1 can still be opened. Its counts are kept, without times.
+
+## Open questions
+
+- What should the app show from the times, such as the last count, or counts per day or month? In this version they are only saved.
+
+## Verification
+
+- AC-1: Test `every count saves its time` in [screen tests](../../app/src/test/java/io/github/smowheer/stats/ScreensTest.kt)
+- AC-2: Test `counting down removes the latest time` in [model tests](../../app/src/test/java/io/github/smowheer/stats/StatsTest.kt)
+- AC-3: Test `a typed count adds no times and drops the latest surplus ones` in [screen tests](../../app/src/test/java/io/github/smowheer/stats/ScreensTest.kt)
+- AC-4: Test `name, count and values can be corrected` in [screen tests](../../app/src/test/java/io/github/smowheer/stats/ScreensTest.kt)
+- AC-4: Test `renaming a category and a value updates the elements` in [model tests](../../app/src/test/java/io/github/smowheer/stats/StatsTest.kt)
+- AC-5: Test `data from version 0_1 still opens` in [model tests](../../app/src/test/java/io/github/smowheer/stats/StatsTest.kt)

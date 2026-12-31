@@ -15,6 +15,8 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.TextView
+import java.time.OffsetDateTime
+import java.time.temporal.ChronoUnit
 
 /** The list of elements: find, count, sort and filter. Tapping an element opens it. */
 class MainActivity : Activity() {
@@ -161,15 +163,17 @@ class MainActivity : Activity() {
                 visibility = if (text.isEmpty()) View.GONE else View.VISIBLE
             }
             row.findViewById<TextView>(R.id.element_count).text = element.count.toString()
-            fun button(id: Int, description: Int, by: Long) = row.findViewById<View>(id).apply {
+            fun button(id: Int, description: Int, change: () -> Stats) = row.findViewById<View>(id).apply {
                 contentDescription = getString(description, element.name)
                 setOnClickListener {
-                    store.stats = store.stats.count(element.name, by)
+                    store.stats = change()
                     notifyDataSetChanged()
                 }
             }
-            button(R.id.plus, R.string.count_up, 1)
-            button(R.id.minus, R.string.count_down, -1)
+            button(R.id.plus, R.string.count_up) {
+                store.stats.countUp(element.name, OffsetDateTime.now().truncatedTo(ChronoUnit.SECONDS))
+            }
+            button(R.id.minus, R.string.count_down) { store.stats.countDown(element.name) }
             row.setOnClickListener {
                 startActivity(
                     Intent(this@MainActivity, ElementActivity::class.java)

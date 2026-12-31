@@ -28,4 +28,4 @@ Proposed
 - AC-2: Test `the file is readable text` in [model tests](../../app/src/test/java/io/github/smowheer/stats/StatsTest.kt)
 - AC-3: Test `an unreadable file is reported and left unchanged` in [screen tests](../../app/src/test/java/io/github/smowheer/stats/ScreensTest.kt)
 - AC-4: Test `the app has no internet permission` in [screen tests](../../app/src/test/java/io/github/smowheer/stats/ScreensTest.kt)
-- AC-5: Unverified: there is no second version yet.
+- AC-5: Unverified: version 0.2 has not been installed over version 0.1 on a phone yet.

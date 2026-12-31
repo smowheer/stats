@@ -3,13 +3,16 @@ package io.github.smowheer.stats
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
+import java.time.OffsetDateTime
 
 class StatsTest {
+    private val morning = OffsetDateTime.parse("2026-12-31T09:05:00+01:00")
+    private val evening = OffsetDateTime.parse("2026-12-31T18:03:10+01:00")
     private val stats = Stats(
         listOf(Category("Color", listOf("red", "green")), Category("Size", listOf("small", "big"))),
         listOf(
             Element("cherry", 5, mapOf("Color" to "red", "Size" to "small")),
-            Element("Melon", 2, mapOf("Color" to "green", "Size" to "big")),
+            Element("Melon", 2, mapOf("Color" to "green", "Size" to "big"), listOf(morning)),
             Element("Äpfel", 5, mapOf("Color" to "red")),
             Element("Box", 9),
         ),
@@ -59,6 +62,7 @@ class StatsTest {
         assertEquals(Category("Colour", listOf("green", "red", "blue")), new.categories[0])
         assertEquals(mapOf("Colour" to "green", "Size" to "small"), new.element("cherry")!!.values)
         assertEquals(mapOf("Colour" to "red", "Size" to "big"), new.element("Melon")!!.values)
+        assertEquals(listOf(morning), new.element("Melon")!!.times)
         assertEquals(emptyMap<String, String>(), new.element("Box")!!.values)
     }
 
@@ -69,24 +73,48 @@ class StatsTest {
         assertEquals("green", noRed.element("Melon")!!.values["Color"])
         val noColor = stats.deleteCategory("Color")
         assertEquals(listOf("Size"), noColor.categories.map { it.name })
-        assertEquals(Element("Melon", 2, mapOf("Size" to "big")), noColor.element("Melon"))
+        assertEquals(Element("Melon", 2, mapOf("Size" to "big"), listOf(morning)), noColor.element("Melon"))
         assertEquals(4, noColor.elements.size)
     }
 
     @Test
     fun `the file is readable text`() {
         val text = stats.toText()
-        assertEquals("stats 1\ncategory\tColor\tred\tgreen\n", text.lines().take(2).joinToString("\n") + "\n")
+        assertEquals("stats 2\ncategory\tColor\tred\tgreen\n", text.lines().take(2).joinToString("\n") + "\n")
         assertEquals("element\tcherry\t5\tColor\tred\tSize\tsmall", text.lines()[3])
+        assertEquals("element\tMelon\t2\tColor\tgreen\tSize\tbig", text.lines()[4])
+        assertEquals("counted\t2026-12-31T09:05+01:00", text.lines()[5])
         assertEquals(stats, Stats.fromText(text))
         assertEquals(Stats(), Stats.fromText(Stats().toText()))
     }
 
     @Test
     fun `other text is refused`() {
-        for (text in listOf("", "stats 2\n", "stats 1\nelement\tA\n", "stats 1\nelement\tA\tmany\n", "stats 1\nother\n")) {
+        val lines = listOf(
+            "element\tA", "element\tA\tmany", "other", "counted\t2026-12-31T09:05+01:00",
+            "element\tA\t1\ncounted\ttoday", "element\tA\t0\ncounted\t2026-12-31T09:05+01:00",
+        )
+        for (text in listOf("", "stats 3\n") + lines.map { "stats 2\n$it\n" }) {
             assertThrows(IllegalArgumentException::class.java) { Stats.fromText(text) }
         }
+    }
+
+    @Test
+    fun `counting down removes the latest time`() {
+        val up = stats.countUp("Melon", evening)
+        assertEquals(3L, up.element("Melon")!!.count)
+        assertEquals(listOf(morning, evening), up.element("Melon")!!.times)
+        assertEquals(stats, up.countDown("Melon"))
+        val typedRest = stats.countDown("Melon")
+        assertEquals(1L, typedRest.element("Melon")!!.count)
+        assertEquals(emptyList<OffsetDateTime>(), typedRest.element("Melon")!!.times)
+    }
+
+    @Test
+    fun `data from version 0_1 still opens`() {
+        val old = Stats.fromText("stats 1\ncategory\tColor\tred\nelement\tApple\t12\tColor\tred\n")
+        assertEquals(Stats(listOf(Category("Color", listOf("red"))), listOf(Element("Apple", 12, mapOf("Color" to "red")))), old)
+        assertEquals(old, Stats.fromText(old.toText()))
     }
 
     @Test

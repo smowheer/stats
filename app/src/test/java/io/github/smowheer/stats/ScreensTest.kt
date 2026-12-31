@@ -26,15 +26,17 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowAlertDialog
 import java.io.File
+import java.time.OffsetDateTime
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [26, 35], qualifiers = "w400dp-h800dp")
 class ScreensTest {
     private val app = RuntimeEnvironment.getApplication()
+    private val noon = OffsetDateTime.parse("2026-12-30T12:00:00Z")
     private val fruit = Stats(
         listOf(Category("Color", listOf("red", "green")), Category("Size", listOf("small", "big"))),
         listOf(
-            Element("Cherry", 5, mapOf("Color" to "red", "Size" to "small")),
+            Element("Cherry", 5, mapOf("Color" to "red", "Size" to "small"), listOf(noon)),
             Element("Melon", 4, mapOf("Color" to "green", "Size" to "big")),
             Element("Box", 0),
         ),
@@ -269,8 +271,40 @@ class ScreensTest {
         screen.type(R.id.count, "42")
         tapChip(screen.window.decorView, "big")
         screen.tap(R.id.save)
-        assertEquals(Element("Sour cherry", 42, mapOf("Color" to "red", "Size" to "big")), saved.elements[0])
+        assertEquals(Element("Sour cherry", 42, mapOf("Color" to "red", "Size" to "big"), listOf(noon)), saved.elements[0])
         assertEquals(3, saved.elements.size)
+    }
+
+    @Test
+    fun `every count saves its time`() {
+        val main = main()
+        val before = OffsetDateTime.now().minusSeconds(1)
+        repeat(2) { main.row(1).findViewById<View>(R.id.plus).performClick() }
+        val times = saved.element("Melon")!!.times
+        assertEquals(2, times.size)
+        for (time in times) {
+            assertTrue(time.isAfter(before) && !time.isAfter(OffsetDateTime.now()))
+            assertEquals(OffsetDateTime.now().offset, time.offset)
+            assertEquals(0, time.nano)
+        }
+    }
+
+    @Test
+    fun `a typed count adds no times and drops the latest surplus ones`() {
+        val times = listOf("2026-12-30T10:00:00Z", "2026-12-31T11:00:00Z").map { OffsetDateTime.parse(it) }
+        fun typed(count: String): List<OffsetDateTime> {
+            Store(app).stats = Stats(elements = listOf(Element("Cherry", 5, times = times)))
+            val screen = open<ElementActivity>(
+                Intent(app, ElementActivity::class.java).putExtra(ElementActivity.OLD_NAME, "Cherry"),
+            )
+            screen.type(R.id.count, count)
+            screen.tap(R.id.save)
+            assertEquals(count.toLong(), saved.element("Cherry")!!.count)
+            return saved.element("Cherry")!!.times
+        }
+        assertEquals(times, typed("42"))
+        assertEquals(times.take(1), typed("1"))
+        assertEquals(emptyList<OffsetDateTime>(), typed("0"))
     }
 
     @Test

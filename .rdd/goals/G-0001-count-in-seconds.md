@@ -12,16 +12,12 @@ Proposed
 - From opening the app, finding an element and counting it up takes a few letters and one tap.
 - The counts can be trusted: they are not lost, and a wrong tap can be corrected.
 - One look answers what was counted most.
+- It is known when each count happened, so that counts per day or month can be worked out later.
 
 ## Assumptions
 
 - One person uses the app on one Android phone.
 - The list holds up to about 1,000 elements.
-
-## Open questions
-
-- Is the total per element enough, or should the app also know when each count happened? Times that
-  are not recorded from the start cannot be added later.
 
 ## Requirements
 
@@ -30,3 +26,4 @@ Proposed
 - [REQ-0003: Sort by count or name](../requirements/REQ-0003-sort.md)
 - [REQ-0007: Correct and delete elements](../requirements/REQ-0007-correct-elements.md)
 - [REQ-0008: Keep the data on the phone as plain text](../requirements/REQ-0008-plain-text-on-phone.md)
+- [REQ-0009: Record when each count happened](../requirements/REQ-0009-record-times.md)

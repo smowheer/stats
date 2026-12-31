@@ -111,7 +111,9 @@ class ElementActivity : Activity() {
             existing != null && existing.name != old -> name.fail(R.string.error_exists)
             newCount == null || newCount < 0 -> count.fail(R.string.error_count)
             else -> {
-                store.stats = store.stats.save(old, Element(newName, newCount, chosen.toMap()))
+                val before = old?.let { store.stats.element(it) } ?: Element(newName)
+                val element = before.copy(name = newName, values = chosen.toMap()).withCount(newCount)
+                store.stats = store.stats.save(old, element)
                 return true
             }
         }
