@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="accent">#80CBC4</color>
+    <color name="on_accent">#00201C</color>
+    <color name="idle">#48525A</color>
+    <color name="on_idle">#ECEFF1</color>
+    <color name="category_0">#FF9A91</color>
+    <color name="category_1">#8AB8FF</color>
+    <color name="category_2">#DDA0F0</color>
+    <color name="category_3">#FFB074</color>
+    <color name="category_4">#85D996</color>
+    <color name="category_5">#6FD6E8</color>
+    <color name="category_6">#D3B5A9</color>
+    <color name="category_7">#FF94BD</color>
+    <color name="category_8">#B0B8FF</color>
+    <color name="category_9">#CBDB6B</color>
+    <color name="legend">#3A3F43</color>
+</resources>

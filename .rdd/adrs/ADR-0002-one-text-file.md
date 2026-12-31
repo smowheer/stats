@@ -1,0 +1,65 @@
+# ADR-0002: Store everything in one text file
+
+## Status
+
+Accepted by Smowheer on 2026-12-31
+
+## Context
+
+The storage is not settled yet. For now it has to be a simple plain text format on the phone, which a
+later version can read and convert. Renaming a category changes many elements in one step.
+
+## Decision
+
+Keep all data in one UTF-8 file, `stats.txt`, in the app's private storage. The first line names the
+format and its version. Every other line is one category or subcategory, one element, or the time of one count, with
+tabs between its parts:
+
+```text
+stats 4
+category	Color	red	green
+subcategory	Color	red	Shade	light	dark
+element	Apple	12	Color	red	Shade	dark
+pinned
+counted	2026-12-31T16:25:32+01:00
+counted	2026-12-31T18:03:10+01:00
+```
+
+A category line lists the name and the values. A subcategory line starts with the category and the value
+it belongs to, and comes after that category. An element line lists the name, the count, and then
+pairs of category and value. If the element is pinned, a line that says so follows it. Then come the times
+of its counts, one per line and the oldest first, in
+the local time of the phone with its offset from UTC. Every change writes the complete file to a new copy, which then replaces
+the old one.
+
+Export writes the same text to a file that the user chooses with Android's own file picker, and import
+reads it. Import checks more strictly than opening the app's own file, because a person may have
+written or changed the text.
+
+## Consequences
+
+- A person can read an exported file, and a spreadsheet can open it.
+- The file picker needs no permission, and also reaches cloud storage that the user has set up.
+- A change is saved completely or not at all, also when many elements change.
+- Every tap writes the whole file. That is fine for about a thousand elements and some
+  ten thousand counts. With many more, the times should move to a file that only grows.
+- Names and values cannot contain tabs or line breaks. The app replaces them with spaces.
+- Values are stored by name, so renaming one has to change every element that uses it.
+- The total is stored besides the times, because a typed total has none. It can be higher than the
+  number of times, but never lower.
+- Older versions wrote format 1, without times, format 2, without subcategories, and format 3, without
+  pins. The app still reads all of them.
+
+## Alternatives considered
+
+- JSON is also text, but harder to read and to correct by hand.
+- CSV needs a second file for the categories, and rules for quotation marks.
+- A database handles more data and a history of counts, but is not plain text.
+
+## Related requirements
+
+- [REQ-0008: Keep the data on the phone as plain text](../requirements/REQ-0008-plain-text-on-phone.md)
+- [REQ-0005: Define and change categories](../requirements/REQ-0005-define-categories.md)
+- [REQ-0009: Record when each count happened](../requirements/REQ-0009-record-times.md)
+- [REQ-0011: Define subcategories for a single value](../requirements/REQ-0011-subcategories.md)
+- [REQ-0010: Export and import the data](../requirements/REQ-0010-export-import.md)
