@@ -441,4 +441,18 @@ class StatsTest {
             Stats.fromText(old),
         )
     }
+
+    @Test
+    fun `elements are counted for each value`() {
+        fun counts(stats: Stats, name: String) =
+            stats.category(name)!!.let { category -> (category.values + null).map { stats.countWith(category, it) } }
+        assertEquals(listOf(2, 1, 1), counts(stats, "Color"))
+        assertEquals(listOf(2, 1, 0), counts(nested, "AB"))
+        // Two does not count, because Kind does not apply to it.
+        assertEquals(listOf(1, 0, 1), counts(nested, "Kind"))
+        assertEquals(listOf(0, 1), counts(nested, "Form"))
+        // Ann has two specialties.
+        assertEquals(listOf(1, 1, 1, 1), counts(people, "Specialty"))
+        assertEquals(listOf(0, 1, 2), nested.categories.take(3).map { nested.depth(it) })
+    }
 }

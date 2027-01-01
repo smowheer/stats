@@ -9,7 +9,8 @@ import android.widget.ToggleButton
 
 /** Puts its children next to each other and starts a new line when a line is full. */
 class FlowLayout(context: Context, attrs: AttributeSet? = null) : ViewGroup(context, attrs) {
-    private val gap = (8 * resources.displayMetrics.density).toInt()
+    /** The space between the children. Set it before adding them. */
+    var gap = (8 * resources.displayMetrics.density).toInt()
 
     override fun onMeasure(widthSpec: Int, heightSpec: Int) {
         val width = MeasureSpec.getSize(widthSpec)

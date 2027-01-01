@@ -93,10 +93,14 @@ class ScreensTest {
         row(it).findViewById<TextView>(R.id.element_name).text.toString()
     }
 
+    /** What opened the latest screen. */
+    private var screenIntent: Intent? = null
+
     /** The screen that [this] has just opened. */
     private inline fun <reified T : Activity> Activity.next(): T {
         val intent = shadowOf(this).nextStartedActivity
         assertEquals(T::class.java.name, intent.component!!.className)
+        screenIntent = intent
         return open(intent)
     }
 
@@ -1248,5 +1252,75 @@ class ScreensTest {
         assertEquals(1, name.lineCount)
         assertTrue("${name.width}", name.width > 20)
         assertTrue(name.right <= total.left)
+    }
+
+    private fun MainActivity.openValues(): ValuesActivity {
+        openMenu(R.string.values_page)
+        return next()
+    }
+
+    private fun ValuesActivity.valueChips() =
+        views(findViewById(R.id.groups)).filterIsInstance<FlowLayout>().map { flow -> views(flow).filterIsInstance<TextView>() }
+
+    /** Taps a value and hands the answer to the list, like Android does. */
+    private fun MainActivity.tapValue(text: String) {
+        val page = openValues()
+        page.valueChips().flatten().first { it.text.toString() == text }.performClick()
+        assertTrue(page.isFinishing)
+        val request = screenIntent ?: throw AssertionError()
+        shadowOf(this).receiveResult(request, shadowOf(page).resultCode, shadowOf(page).resultIntent)
+        idle()
+    }
+
+    @Test
+    fun `the page shows how many elements have each value`() {
+        val beak = Category("Beak", listOf("long"), Parent("Color", "red"))
+        val stats = fruit.copy(categories = listOf(fruit.categories[0], beak, fruit.categories[1]))
+            .saveCategory("Size", "Size", listOf("small" to "small", "big" to "big", null to "huge"), null, several = true)
+        val page = main(stats).openValues()
+        val chips = page.valueChips()
+        assertEquals(
+            listOf(listOf("red 1", "green 1", "not set 1"), listOf("long 0", "not set 1"), listOf("small 1", "big 1", "huge 0", "not set 1")),
+            chips.map { line -> line.map { it.text.toString() } },
+        )
+        val titles = views(page.findViewById(R.id.groups)).filterIsInstance<TextView>().filter { it.id == R.id.group_title }
+        assertEquals(listOf("Color", "red › Beak", "Size (several)"), titles.map { it.text.toString() })
+        assertEquals("Elements: 3", page.text(R.id.subtitle))
+        assertEquals(titles.map { it.currentTextColor }, chips.map { colored(it[0]).single().second })
+        assertEquals(3, titles.map { it.currentTextColor }.toSet().size)
+        val indents = titles.map { (it.parent as View).paddingStart }
+        assertTrue(indents[0] == 0 && indents[1] > 0 && indents[2] == 0)
+        assertEquals(listOf("long 0", "huge 0"), chips.flatten().filter { !it.isEnabled }.map { it.text.toString() })
+        assertEquals("Color, red: 1", chips[0][0].contentDescription)
+    }
+
+    @Test
+    fun `a tap on a value shows its elements`() {
+        val main = main()
+        main.tap(R.id.filter)
+        tapChip(dialog().findViewById(R.id.groups), "small")
+        press(AlertDialog.BUTTON_POSITIVE)
+        main.type(R.id.search, "cherry")
+        main.tapValue("green 1")
+        assertEquals(listOf("Melon"), main.names())
+        assertEquals("", main.text(R.id.search))
+        assertEquals("Color: green", main.text(R.id.filter_summary))
+        main.tapValue("not set 1")
+        assertEquals(listOf("Box"), main.names())
+        assertEquals("Color: not set", main.text(R.id.filter_summary))
+        // Going back from the page changes nothing.
+        val page = main.openValues()
+        page.finish()
+        shadowOf(main).receiveResult(screenIntent, Activity.RESULT_CANCELED, null)
+        assertEquals(listOf("Box"), main.names())
+    }
+
+    @Test
+    fun `the page belongs to the open collection`() {
+        val main = main()
+        main.addCollection("Birds")
+        val page = main.openValues()
+        assertEquals("Birds · Elements: 0", page.text(R.id.subtitle))
+        assertTrue(page.findViewById<View>(R.id.no_categories).isShown)
     }
 }

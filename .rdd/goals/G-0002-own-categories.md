@@ -21,3 +21,4 @@ Approved by Smowheer on 2026-12-31
 - [REQ-0011: Define subcategories for a single value](../requirements/REQ-0011-subcategories.md)
 - [REQ-0012: Show all category values in the list](../requirements/REQ-0012-values-in-list.md)
 - [REQ-0019: Keep several separate collections](../requirements/REQ-0019-collections.md)
+- [REQ-0020: Show how many elements have each value](../requirements/REQ-0020-elements-per-value.md)

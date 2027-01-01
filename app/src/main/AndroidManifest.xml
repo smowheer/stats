@@ -32,6 +32,10 @@
             android:windowSoftInputMode="adjustResize|stateHidden" />
 
         <activity
+            android:name=".ValuesActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".CategoriesActivity"
             android:exported="false" />
 

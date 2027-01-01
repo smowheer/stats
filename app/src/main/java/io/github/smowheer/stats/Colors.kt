@@ -14,6 +14,8 @@ private val COLORS = intArrayOf(
 class CategoryColors(context: Context, private val categories: List<Category>) {
     private val colors = COLORS.map { context.getColor(it) }
 
+    fun of(category: Category): Int = colors[categories.indexOf(category) % colors.size]
+
     /** Leaves out the categories for which [text] returns null. */
     fun write(text: (Category) -> String?): CharSequence {
         val all = SpannableStringBuilder()

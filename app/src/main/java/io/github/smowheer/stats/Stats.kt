@@ -115,6 +115,13 @@ data class Stats(val categories: List<Category> = emptyList(), val elements: Lis
             .sortedWith(compareByDescending<Element> { it.pinned }.then(untimed).then(directed).then(byName))
     }
 
+    /** How many elements the filter for [value] finds. Null counts the elements without a value. */
+    fun countWith(category: Category, value: String?): Int =
+        elements.count { matches(it, category.name, setOf(value)) }
+
+    /** How many categories [category] is below. */
+    fun depth(category: Category): Int = category.parent?.let { 1 + depth(category(it.category)!!) } ?: 0
+
     private fun matches(element: Element, category: String, wanted: Set<String?>): Boolean {
         val values = element.values[category] ?: return null in wanted && applicable(element.values).any { it.name == category }
         return values.any { it in wanted }

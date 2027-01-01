@@ -124,6 +124,7 @@ class MainActivity : Activity() {
                 if (current.file != list.default) add(0, DEFAULT, 0, getString(R.string.make_default, current.name))
                 if (list.all.size > 1) add(0, DELETE, 0, getString(R.string.delete_collection, current.name))
             }
+            menu.add(0, VALUES, 0, R.string.values_page)
             menu.add(0, BATCH, 0, R.string.batch_title)
             menu.add(0, EXPORT, 0, R.string.export_file)
             menu.add(0, IMPORT, 0, R.string.import_file)
@@ -139,6 +140,7 @@ class MainActivity : Activity() {
                             handleBack()
                         }
                         DELETE -> deleteCollection()
+                        VALUES -> startActivityForResult(screen(ValuesActivity::class.java), VALUES)
                         BATCH -> startActivity(screen(BatchActivity::class.java))
                         EXPORT -> chooseExport()
                         IMPORT -> chooseFile(IMPORT)
@@ -427,6 +429,7 @@ class MainActivity : Activity() {
 
     override fun onActivityResult(request: Int, result: Int, data: Intent?) {
         super.onActivityResult(request, result, data)
+        if (request == VALUES) return showValue(data ?: return)
         val file = data?.data
         if (result != RESULT_OK || file == null) return
         // Android may have closed the app while the picker was open.
@@ -438,6 +441,14 @@ class MainActivity : Activity() {
         } catch (_: SecurityException) {
             tell(getString(R.string.file_failed))
         }
+    }
+
+    /** Shows only the elements with the value that was tapped on the page with all values. */
+    private fun showValue(tapped: Intent) {
+        filters.clear()
+        filters[tapped.getStringExtra(ValuesActivity.CATEGORY)!!] = linkedSetOf(tapped.getStringExtra(ValuesActivity.VALUE))
+        search.setText("")
+        findViewById<ListView>(R.id.elements).setSelection(0)
     }
 
     private fun exportTo(file: Uri) {
@@ -602,6 +613,7 @@ class MainActivity : Activity() {
         const val RENAME = 5
         const val DEFAULT = 6
         const val DELETE = 7
+        const val VALUES = 8
 
         /** The group of menu entries that open a collection. */
         const val SWITCH = 1
