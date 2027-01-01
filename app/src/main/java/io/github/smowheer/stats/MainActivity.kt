@@ -44,6 +44,9 @@ class MainActivity : Activity() {
 
     /** The collection that was open before Android closed the app in the background. */
     private var wanted: String? = null
+
+    /** The names of the elements to export, or null for all. */
+    private var exported: List<String>? = null
     private val filters = linkedMapOf<String, MutableSet<String?>>()
     private val prefs by lazy { getSharedPreferences("settings", Context.MODE_PRIVATE) }
 
@@ -90,12 +93,14 @@ class MainActivity : Activity() {
         findViewById<View>(R.id.lucky).setOnClickListener { suggest(null) }
         findViewById<View>(R.id.more).setOnClickListener { showMenu(it) }
         wanted = savedInstanceState?.getString(Store.COLLECTION)
+        exported = savedInstanceState?.getStringArrayList(EXPORTED)
     }
 
     /** Android may close the app in the background. It then comes back with the same collection. */
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         if (::current.isInitialized) outState.putString(Store.COLLECTION, current.file)
+        exported?.let { outState.putStringArrayList(EXPORTED, ArrayList(it)) }
     }
 
     /** One of the other screens, for the open collection. */
@@ -136,7 +141,8 @@ class MainActivity : Activity() {
                         }
                         DELETE -> deleteCollection()
                         BATCH -> startActivity(screen(BatchActivity::class.java))
-                        EXPORT, IMPORT -> chooseFile(it.itemId)
+                        EXPORT -> chooseExport()
+                        IMPORT -> chooseFile(IMPORT)
                     }
                 }
                 true
@@ -347,7 +353,8 @@ class MainActivity : Activity() {
         val count = listed.minOfOrNull { it.count }
         val lowest = listed.filter { it.count == count }
         val element = lowest.filter { it.name != previous }.randomOrNull() ?: return
-        val values = store.stats.categories.mapNotNull { element.values[it.name] }.joinToString("  ·  ")
+        val values = store.stats.categories.map { element.chosen(it).joinToString() }.filter { it.isNotEmpty() }
+            .joinToString("  ·  ")
         val dialog = AlertDialog.Builder(this)
             .setTitle(element.name)
             .setMessage(getString(R.string.lucky_message, element.count, values).trim())
@@ -367,8 +374,30 @@ class MainActivity : Activity() {
         )
     }
 
-    private fun exportName() =
-        if (collections.list.all.size > 1) current.name.replace(Regex("[\\\\/:*?\"<>|]"), "-") else "stats"
+    /** Exports everything, or asks first if a search or filter hides some elements. */
+    private fun chooseExport() {
+        val all = store.stats.elements.size
+        fun export(names: List<String>?) {
+            exported = names
+            chooseFile(EXPORT)
+        }
+        if (shown.size == all) return export(null)
+        val names = shown
+        val choices = listOfNotNull(
+            if (names.isEmpty()) null else getString(R.string.export_shown, names.size) to { export(names) },
+            getString(R.string.export_all, all) to { export(null) },
+        )
+        AlertDialog.Builder(this)
+            .setTitle(R.string.export_title)
+            .setItems(choices.map { it.first }.toTypedArray()) { _, at -> choices[at].second() }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun exportName(): String {
+        val name = if (collections.list.all.size > 1) current.name.replace(Regex("[\\\\/:*?\"<>|]"), "-") else "stats"
+        return if (exported == null) name else getString(R.string.export_part, name)
+    }
 
     /** Opens Android's file picker. The answer arrives in [onActivityResult]. */
     private fun chooseFile(request: Int) {
@@ -404,7 +433,10 @@ class MainActivity : Activity() {
     private fun exportTo(file: Uri) {
         // "wt" also empties an existing file that was longer.
         val out = contentResolver.openOutputStream(file, "wt") ?: throw IOException()
-        out.use { it.write(store.stats.toText().toByteArray()) }
+        val names = exported?.toSet()
+        val stats = store.stats
+        val chosen = if (names == null) stats else stats.copy(elements = stats.elements.filter { it.name in names })
+        out.use { it.write(chosen.toText().toByteArray()) }
         Toast.makeText(this, R.string.exported, Toast.LENGTH_SHORT).show()
     }
 
@@ -427,20 +459,32 @@ class MainActivity : Activity() {
             return tell(getString(R.string.import_wrong, e.line))
         }
         val old = store.stats
+        val merged = old.add(new)
+        val added = merged.elements.drop(old.elements.size)
+        val skipped = new.elements.size - added.size
+        if (merged == old) return tell(getString(R.string.import_nothing, skipped))
+        val before = new.elements.associateBy { it.name }
+        val categories = merged.categories.size - old.categories.size
+        val values = old.categories.sumOf { merged.category(it.name)!!.values.size - it.values.size }
+        val losses = added.count { it.values.total() < before.getValue(it.name).values.total() }
+        val lines = listOf(
+            R.string.import_new to added.size,
+            R.string.import_skipped to skipped,
+            R.string.import_categories to categories,
+            R.string.import_values to values,
+            R.string.import_losses to losses,
+        ).filter { it.second > 0 }.map { (text, number) -> getString(text, number) }.toMutableList()
+        val several = old.categories.filter { !it.several && merged.category(it.name)!!.several }
+        if (several.isNotEmpty()) lines += getString(R.string.import_several, several.joinToString { it.name })
         AlertDialog.Builder(this)
             .setTitle(getString(R.string.import_title, current.name))
-            .setMessage(
-                getString(
-                    R.string.import_question,
-                    old.elements.size, old.categories.size, new.elements.size, new.categories.size,
-                ),
-            )
+            .setMessage((lines + getString(R.string.import_keeps)).joinToString("\n"))
             .setNegativeButton(R.string.cancel, null)
-            .setPositiveButton(R.string.replace) { _, _ ->
-                store.stats = new
-                dropOldFilters()
+            .setPositiveButton(R.string.add) { _, _ ->
+                store.stats = merged
                 showCategories()
                 refresh()
+                Toast.makeText(this, getString(R.string.imported, added.size, skipped), Toast.LENGTH_LONG).show()
             }
             .show()
     }
@@ -494,10 +538,11 @@ class MainActivity : Activity() {
             }
             row.findViewById<TextView>(R.id.element_values).apply {
                 text = colors.write { category ->
-                    element.values[category.name]?.let { category.shortValues[it] ?: it }
+                    element.chosen(category).joinToString { category.shortValues.getValue(it) }.ifEmpty { null }
                 }
                 contentDescription = store.stats.categories
-                    .mapNotNull { category -> element.values[category.name]?.let { "${category.name}: $it" } }
+                    .filter { it.name in element.values }
+                    .map { "${it.name}: ${element.chosen(it).joinToString()}" }
                     .joinToString()
                 visibility = if (text.isEmpty()) View.GONE else View.VISIBLE
             }
@@ -542,6 +587,7 @@ class MainActivity : Activity() {
         const val EXPORT = 1
         const val IMPORT = 2
         const val BATCH = 3
+        const val EXPORTED = "exported"
         const val NEW = 4
         const val RENAME = 5
         const val DEFAULT = 6

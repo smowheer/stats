@@ -49,6 +49,14 @@
                 android:textColor="@color/accent"
                 android:textSize="16sp" />
 
+            <CheckBox
+                android:id="@+id/several"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:text="@string/several"
+                android:textSize="16sp" />
+
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

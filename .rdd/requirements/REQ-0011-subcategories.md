@@ -6,7 +6,7 @@ of their own.
 
 ## Status
 
-Approved by Smowheer on 2026-12-31
+Approved by Smowheer on 2027-01-01
 
 ## Goal
 
@@ -17,7 +17,7 @@ Approved by Smowheer on 2026-12-31
 - AC-1: For every category, the user can choose whether it applies to all elements, or only to those with one certain value of another category.
 - AC-2: The screen for an element shows a subcategory only while the value it belongs to is selected.
 - AC-3: A value can have several subcategories, and the values of a subcategory can have subcategories too.
-- AC-4: If an element gets another value, it loses its values in the subcategories of the old one when it is saved.
+- AC-4: If an element no longer has a value, it loses its values in the subcategories of that value when it is saved.
 - AC-5: Renaming a category or a value keeps its subcategories.
 - AC-6: A value or category that has subcategories cannot be removed. The app names the subcategories instead.
 - AC-7: The list of categories shows each subcategory below the category it belongs to, with its value.

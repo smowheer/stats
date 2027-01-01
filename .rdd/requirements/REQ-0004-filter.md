@@ -4,7 +4,7 @@ The app shall limit the list to selected category values.
 
 ## Status
 
-Approved by Smowheer on 2026-12-31
+Approved by Smowheer on 2027-01-01
 
 ## Goal
 
@@ -17,6 +17,7 @@ Approved by Smowheer on 2026-12-31
 - AC-3: In every category, "not set" can be selected to find the elements without a value. In a subcategory, it finds only elements that the subcategory applies to.
 - AC-4: A search applies on top of the filter.
 - AC-5: While a filter is active, the first screen shows which values are selected.
+- AC-6: An element with several values in a category is found by each of them, whatever its other values are.
 
 ## Verification
 
@@ -26,3 +27,4 @@ Approved by Smowheer on 2026-12-31
 - AC-3: Test `not set in a subcategory finds only elements it applies to` in [model tests](../../app/src/test/java/io/github/smowheer/stats/StatsTest.kt)
 - AC-4: Test `search applies on top of the filter` in [model tests](../../app/src/test/java/io/github/smowheer/stats/StatsTest.kt)
 - AC-5: Test `filtering shows the selected values` in [screen tests](../../app/src/test/java/io/github/smowheer/stats/ScreensTest.kt)
+- AC-6: Test `filter finds an element by each of its values` in [model tests](../../app/src/test/java/io/github/smowheer/stats/StatsTest.kt)
