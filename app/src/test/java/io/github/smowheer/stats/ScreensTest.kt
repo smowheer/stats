@@ -38,7 +38,9 @@ import org.robolectric.shadows.ShadowAlertDialog
 import org.robolectric.shadows.ShadowPopupMenu
 import org.robolectric.shadows.ShadowToast
 import java.io.File
+import java.time.LocalDate
 import java.time.OffsetDateTime
+import java.time.ZoneOffset
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [26, 35], qualifiers = "w400dp-h800dp")
@@ -531,15 +533,22 @@ class ScreensTest {
 
     @Test
     fun `the list shows the last count`() {
-        val main = main()
+        // A day of this year that isn't today, whenever the test runs.
+        val today = LocalDate.now()
+        val day = if (today.dayOfYear == 1) 2 else 1
+        val thisYear = today.withDayOfYear(day).atTime(12, 0).atOffset(ZoneOffset.UTC)
+        val elements = fruit.elements.map { if (it.name == "Cherry") it.copy(times = listOf(thisYear)) else it } +
+            Element("Apple", 1, times = listOf(noon.withYear(2019)))
+        val main = main(fruit.copy(elements = elements))
         fun last(at: Int) = main.row(at).findViewById<TextView>(R.id.element_last)
-        assertEquals("Dec 30", last(0).text)
+        assertEquals("12/30/2019", last(main.names().indexOf("Apple")).text)
+        assertEquals("Jan $day", last(0).text)
         assertEquals(View.GONE, last(1).visibility)
         main.row(0).findViewById<View>(R.id.plus).performClick()
         assertTrue(last(0).text.contains(":"))
         assertTrue(last(0).contentDescription.startsWith("Last count: today, "))
         main.row(0).findViewById<View>(R.id.minus).performClick()
-        assertEquals("Dec 30", last(0).text)
+        assertEquals("Jan $day", last(0).text)
     }
 
     @Test
