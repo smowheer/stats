@@ -4,7 +4,7 @@ The app shall keep all elements, counts, and categories on the phone in a simple
 
 ## Status
 
-Proposed
+Approved by Smowheer on 2027-01-01
 
 ## Goal
 
