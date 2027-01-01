@@ -16,13 +16,13 @@
 
         <TextView
             android:id="@+id/collection"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_weight="1"
             android:layout_marginEnd="12dp"
             android:ellipsize="end"
             android:includeFontPadding="false"
             android:maxLines="1"
-            android:maxWidth="160dp"
             android:textColor="@color/accent"
             android:textSize="12sp"
             android:textStyle="bold"
@@ -30,9 +30,8 @@
 
         <TextView
             android:id="@+id/total"
-            android:layout_width="0dp"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
             android:includeFontPadding="false"
             android:textSize="12sp" />
     </LinearLayout>
