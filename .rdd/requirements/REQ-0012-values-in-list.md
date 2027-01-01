@@ -4,7 +4,7 @@ The list shall show how each element is categorized, without opening it.
 
 ## Status
 
-Proposed
+Approved by Smowheer on 2027-01-01
 
 ## Goal
 

@@ -4,7 +4,7 @@ The user shall define any number of categories, each with a name and a list of v
 
 ## Status
 
-Proposed
+Approved by Smowheer on 2027-01-01
 
 ## Goal
 

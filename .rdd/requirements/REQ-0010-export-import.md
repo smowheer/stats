@@ -4,7 +4,7 @@ The user shall be able to export the open [collection](REQ-0019-collections.md) 
 
 ## Status
 
-Proposed
+Approved by Smowheer on 2027-01-01
 
 ## Goal
 

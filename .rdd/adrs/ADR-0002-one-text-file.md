@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed
+Accepted by Smowheer on 2027-01-01
 
 ## Context
 
