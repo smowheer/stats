@@ -17,7 +17,7 @@ class ElementActivity : Activity() {
     private lateinit var name: EditText
     private lateinit var count: EditText
     private lateinit var pinned: CheckBox
-    private val chosen = mutableMapOf<String, String>()
+    private val chosen = mutableMapOf<String, Set<String>>()
     private var old: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -47,7 +47,7 @@ class ElementActivity : Activity() {
         }
         savedInstanceState?.getBundle(VALUES)?.let { values ->
             chosen.clear()
-            for (category in values.keySet()) values.getString(category)?.let { chosen[category] = it }
+            for (category in values.keySet()) values.getStringArrayList(category)?.let { chosen[category] = it.toSet() }
         }
 
         findViewById<TextView>(R.id.title).setText(if (old == null) R.string.new_element else R.string.edit_element)
@@ -61,7 +61,7 @@ class ElementActivity : Activity() {
 
     override fun onSaveInstanceState(state: Bundle) {
         super.onSaveInstanceState(state)
-        state.putBundle(VALUES, Bundle().apply { chosen.forEach { (category, value) -> putString(category, value) } })
+        state.putBundle(VALUES, Bundle().apply { chosen.forEach { (category, values) -> putStringArrayList(category, ArrayList(values)) } })
     }
 
     private fun showCategories() {
@@ -69,13 +69,16 @@ class ElementActivity : Activity() {
         groups.removeAllViews()
         findViewById<View>(R.id.no_categories).visibility =
             if (store.stats.categories.isEmpty()) View.VISIBLE else View.GONE
-        for (category in store.stats.applicable(chosen)) showValues(addChipGroup(groups, category.title), category)
+        for (category in store.stats.applicable(chosen)) {
+            val title = if (category.several) getString(R.string.several_title, category.title) else category.title
+            showValues(addChipGroup(groups, title), category)
+        }
     }
 
     private fun showValues(chips: ViewGroup, category: Category) {
         for (value in category.values) {
-            addChip(chips, value, chosen[category.name] == value) { now ->
-                if (now) chosen[category.name] = value else chosen.remove(category.name)
+            addChip(chips, value, value in chosen[category.name].orEmpty()) { now ->
+                if (now) choose(category, value) else unchoose(category, value)
                 // Another value may bring other subcategories.
                 chips.post { showCategories() }
             }
@@ -84,6 +87,15 @@ class ElementActivity : Activity() {
         add.contentDescription = getString(R.string.new_value_title, category.name)
         add.setOnClickListener { askNewValue(category.name) }
         chips.addView(add)
+    }
+
+    private fun choose(category: Category, value: String) {
+        chosen[category.name] = if (category.several) chosen[category.name].orEmpty() + value else setOf(value)
+    }
+
+    private fun unchoose(category: Category, value: String) {
+        val rest = chosen[category.name].orEmpty() - value
+        if (rest.isEmpty()) chosen.remove(category.name) else chosen[category.name] = rest
     }
 
     private fun askNewValue(name: String) {
@@ -100,8 +112,8 @@ class ElementActivity : Activity() {
                     val values = category.values.map { it to it } + new.map { null to it }
                     store.stats = store.stats.saveCategory(name, name, values, category.parent)
                 }
-                typed.firstOrNull()?.let { value ->
-                    chosen[name] = store.stats.category(name)!!.values.first { same(it, value) }
+                for (value in if (category.several) typed else typed.take(1)) {
+                    choose(category, store.stats.category(name)!!.values.first { same(it, value) })
                 }
                 showCategories()
             }

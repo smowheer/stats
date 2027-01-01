@@ -53,8 +53,8 @@ class ScreensTest {
     private val fruit = Stats(
         listOf(Category("Color", listOf("red", "green")), Category("Size", listOf("small", "big"))),
         listOf(
-            Element("Cherry", 5, mapOf("Color" to "red", "Size" to "small"), listOf(noon)),
-            Element("Melon", 4, mapOf("Color" to "green", "Size" to "big")),
+            Element("Cherry", 5, values("Color" to "red", "Size" to "small"), listOf(noon)),
+            Element("Melon", 4, values("Color" to "green", "Size" to "big")),
             Element("Box", 0),
         ),
     )
@@ -218,7 +218,7 @@ class ScreensTest {
         tapChip(screen.window.decorView, "green")
         tapChip(screen.window.decorView, "small")
         screen.tap(R.id.save)
-        assertEquals(Element("Plum", 0, mapOf("Color" to "green", "Size" to "small")), saved.element("Plum"))
+        assertEquals(Element("Plum", 0, values("Color" to "green", "Size" to "small")), saved.element("Plum"))
     }
 
     @Test
@@ -229,7 +229,7 @@ class ScreensTest {
         tapChip(screen.window.decorView, "small")
         assertEquals(listOf("green"), screen.selected())
         screen.tap(R.id.save)
-        assertEquals(mapOf("Color" to "green"), saved.element("Cherry")!!.values)
+        assertEquals(values("Color" to "green"), saved.element("Cherry")!!.values)
     }
 
     @Test
@@ -252,8 +252,8 @@ class ScreensTest {
         assertEquals("", screen.text(R.id.name))
         screen.type(R.id.name, "Raspberry")
         screen.tap(R.id.save)
-        assertEquals(mapOf("Color" to "red"), saved.element("Plum")!!.values)
-        assertEquals(mapOf("Color" to "red"), saved.element("Raspberry")!!.values)
+        assertEquals(values("Color" to "red"), saved.element("Plum")!!.values)
+        assertEquals(values("Color" to "red"), saved.element("Raspberry")!!.values)
     }
 
     @Test
@@ -265,7 +265,7 @@ class ScreensTest {
         press(AlertDialog.BUTTON_POSITIVE)
         screen.tap(R.id.save)
         assertEquals(listOf("red", "green", "dark red"), saved.categories[0].values)
-        assertEquals("dark red", saved.element("Cherry")!!.values["Color"])
+        assertEquals(setOf("dark red"), saved.element("Cherry")!!.values["Color"])
     }
 
     @Test
@@ -286,7 +286,7 @@ class ScreensTest {
         screen.type(R.id.count, "42")
         tapChip(screen.window.decorView, "big")
         screen.tap(R.id.save)
-        assertEquals(Element("Sour cherry", 42, mapOf("Color" to "red", "Size" to "big"), listOf(noon)), saved.elements[0])
+        assertEquals(Element("Sour cherry", 42, values("Color" to "red", "Size" to "big"), listOf(noon)), saved.elements[0])
         assertEquals(3, saved.elements.size)
     }
 
@@ -388,7 +388,7 @@ class ScreensTest {
         main.choose(R.string.import_file, file)
         press(AlertDialog.BUTTON_POSITIVE)
         assertEquals("Added: 1, skipped: 1", ShadowToast.getTextOfLatestToast())
-        assertEquals(fruit.elements + Element("Plum", 7, mapOf("Taste" to "sweet")), saved.elements)
+        assertEquals(fruit.elements + Element("Plum", 7, values("Taste" to "sweet")), saved.elements)
         assertEquals(listOf("Plum", "Cherry", "Melon", "Box"), main.names())
 
         // The second time, everything is there.
@@ -405,7 +405,7 @@ class ScreensTest {
         main.choose(R.string.import_file, file)
         assertTrue(shadowOf(dialog()).message.contains("applies to something else here: 1"))
         press(AlertDialog.BUTTON_POSITIVE)
-        assertEquals(mapOf("Color" to "red"), saved.element("Plum")!!.values)
+        assertEquals(values("Color" to "red"), saved.element("Plum")!!.values)
     }
 
     @Test
@@ -530,12 +530,12 @@ class ScreensTest {
         assertTrue(shown())
         tapChip(screen.window.decorView, "dark")
         screen.tap(R.id.second)
-        assertEquals(mapOf("Color" to "red", "Shade" to "dark"), saved.element("Plum")!!.values)
+        assertEquals(values("Color" to "red", "Shade" to "dark"), saved.element("Plum")!!.values)
         screen.type(R.id.name, "Kiwi")
         tapChip(screen.window.decorView, "green")
         assertFalse(shown())
         screen.tap(R.id.save)
-        assertEquals(mapOf("Color" to "green"), saved.element("Kiwi")!!.values)
+        assertEquals(values("Color" to "green"), saved.element("Kiwi")!!.values)
     }
 
     @Test
@@ -559,7 +559,7 @@ class ScreensTest {
     fun `the list shows all values in full`() {
         val names = List(9) { "Category $it" }
         val values = names.associateWith { "a rather long value for ${it.lowercase()}" }
-        val main = main(Stats(names.map { Category(it, listOf(values.getValue(it))) }, listOf(Element("Plum", 0, values))))
+        val main = main(Stats(names.map { Category(it, listOf(values.getValue(it))) }, listOf(Element("Plum", 0, values.mapValues { setOf(it.value) }))))
         val text = main.findViewById<ListView>(R.id.elements).getChildAt(0).findViewById<TextView>(R.id.element_values)
         assertEquals(names.joinToString("  ") { values.getValue(it) }, text.text.toString())
         assertTrue(text.lineCount > 1)
@@ -598,7 +598,7 @@ class ScreensTest {
     @GraphicsMode(GraphicsMode.Mode.NATIVE) // Measures text like a phone does.
     @Config(qualifiers = "w360dp-h740dp")
     fun `twelve elements fit on the screen`() {
-        val elements = List(30) { Element("Element $it", 100, mapOf("Color" to "red", "Size" to "small"), listOf(noon)) }
+        val elements = List(30) { Element("Element $it", 100, values("Color" to "red", "Size" to "small"), listOf(noon)) }
         val list = main(fruit.copy(elements = elements)).findViewById<ListView>(R.id.elements)
         val visible = (0 until list.childCount).count { list.getChildAt(it).bottom <= list.height }
         assertTrue("$visible", visible >= 12)
@@ -739,7 +739,7 @@ class ScreensTest {
             Category("Form", listOf("f"), Parent("AB", "B")),
             Category("Size", listOf("s")),
         ),
-        listOf(Element("One", 1, mapOf("AB" to "A", "Kind" to "x", "Look" to "l", "Size" to "s"))),
+        listOf(Element("One", 1, values("AB" to "A", "Kind" to "x", "Look" to "l", "Size" to "s"))),
     )
 
     @Test
@@ -819,7 +819,7 @@ class ScreensTest {
         val values = main.row(0).findViewById<TextView>(R.id.element_values)
         assertEquals(listOf("red" to legend[0].second, "small" to legend[1].second), colored(values))
         assertEquals("Color: red, Size: small size", values.contentDescription)
-        assertEquals("small size", saved.element("Cherry")!!.values["Size"])
+        assertEquals(setOf("small size"), saved.element("Cherry")!!.values["Size"])
         assertFalse(main(Stats()).findViewById<View>(R.id.legend).isShown)
     }
 
@@ -1106,5 +1106,70 @@ class ScreensTest {
         result.invoke(restored.get(), exportRequest, Activity.RESULT_OK, answer(file))
         assertEquals(Intent.ACTION_CREATE_DOCUMENT, picker.action)
         assertEquals(listOf("Melon"), Stats.import(file.readText()).elements.map { it.name })
+    }
+
+    private fun CategoryActivity.allowSeveral(allow: Boolean) {
+        findViewById<CheckBox>(R.id.several).isChecked = allow
+        tap(R.id.save)
+    }
+
+    @Test
+    fun `an element has several values where that is allowed`() {
+        Store(app).stats = fruit
+        editCategory("Color").allowSeveral(true)
+        assertTrue(saved.category("Color")!!.several)
+        assertEquals(fruit.elements, saved.elements)
+        val main = open<MainActivity>()
+        main.row(0).performClick()
+        val screen = main.next<ElementActivity>()
+        tapChip(screen.window.decorView, "green")
+        // The other category still has only one.
+        tapChip(screen.window.decorView, "big")
+        assertEquals(listOf("red", "green", "big"), screen.selected())
+        views(screen.window.decorView).first { it.contentDescription == "New value for Color" }.performClick()
+        dialog().findViewById<EditText>(R.id.value).setText("blue, Red, pink")
+        press(AlertDialog.BUTTON_POSITIVE)
+        assertEquals(listOf("red", "green", "blue", "pink", "big"), screen.selected())
+        tapChip(screen.window.decorView, "green")
+        screen.tap(R.id.save)
+        assertEquals(mapOf("Color" to setOf("red", "blue", "pink"), "Size" to setOf("big")), saved.element("Cherry")!!.values)
+
+        val again = open<MainActivity>()
+        val legend = colored(again.findViewById(R.id.legend))
+        val values = again.row(0).findViewById<TextView>(R.id.element_values)
+        assertEquals(listOf("red, blue, pink" to legend[0].second, "big" to legend[1].second), colored(values))
+        assertEquals("Color: red, blue, pink, Size: big", values.contentDescription)
+        again.tap(R.id.filter)
+        tapChip(dialog().findViewById(R.id.groups), "blue")
+        assertEquals(listOf("Cherry"), again.names())
+    }
+
+    @Test
+    fun `several values are turned off only when no element has them`() {
+        val cherry = fruit.elements[0].copy(values = mapOf("Color" to setOf("red", "green")))
+        val stats = fruit.saveCategory("Color", "Color", listOf("red" to "red", "green" to "green"), null, several = true)
+            .save("Cherry", cherry)
+        Store(app).stats = stats
+        val screen = editCategory("Color")
+        assertTrue(screen.findViewById<CheckBox>(R.id.several).isChecked)
+        screen.allowSeveral(false)
+        assertTrue(shadowOf(dialog()).message.endsWith("\n\nCherry"))
+        assertFalse(screen.isFinishing)
+        assertEquals(stats, saved)
+        Store(app).stats = stats.save("Cherry", fruit.elements[0])
+        editCategory("Color").allowSeveral(false)
+        assertEquals(fruit, saved)
+    }
+
+    @Test
+    fun `chosen values survive a restart of the element screen`() {
+        Store(app).stats = fruit.saveCategory("Color", "Color", listOf("red" to "red", "green" to "green"), null, several = true)
+        val intent = Intent(app, ElementActivity::class.java).putExtra(ElementActivity.OLD_NAME, "Cherry")
+        val controller = Robolectric.buildActivity(ElementActivity::class.java, intent).setup().visible()
+        tapChip(controller.get().window.decorView, "green")
+        val state = Bundle()
+        controller.pause().stop().saveInstanceState(state).destroy()
+        val restored = Robolectric.buildActivity(ElementActivity::class.java, intent).setup(state).visible().get()
+        assertEquals(listOf("red", "green", "small"), restored.selected())
     }
 }

@@ -5,15 +5,18 @@ import org.junit.Assert.assertThrows
 import org.junit.Test
 import java.time.OffsetDateTime
 
+/** One value for each category, or several where a name is repeated. */
+fun values(vararg pairs: Pair<String, String>): Values = pairs.groupBy({ it.first }, { it.second }).mapValues { it.value.toSet() }
+
 class StatsTest {
     private val morning = OffsetDateTime.parse("2026-12-31T09:05:00+01:00")
     private val evening = OffsetDateTime.parse("2026-12-31T18:03:10+01:00")
     private val stats = Stats(
         listOf(Category("Color", listOf("red", "green")), Category("Size", listOf("small", "big"))),
         listOf(
-            Element("cherry", 5, mapOf("Color" to "red", "Size" to "small")),
-            Element("Melon", 2, mapOf("Color" to "green", "Size" to "big"), listOf(morning)),
-            Element("Äpfel", 5, mapOf("Color" to "red")),
+            Element("cherry", 5, values("Color" to "red", "Size" to "small")),
+            Element("Melon", 2, values("Color" to "green", "Size" to "big"), listOf(morning)),
+            Element("Äpfel", 5, values("Color" to "red")),
             Element("Box", 9),
         ),
     )
@@ -100,8 +103,8 @@ class StatsTest {
         // The two values trade names, which must not mix them up.
         val new = stats.saveCategory("Color", "Colour", listOf("red" to "green", "green" to "red", null to "blue"), null)
         assertEquals(Category("Colour", listOf("green", "red", "blue")), new.categories[0])
-        assertEquals(mapOf("Colour" to "green", "Size" to "small"), new.element("cherry")!!.values)
-        assertEquals(mapOf("Colour" to "red", "Size" to "big"), new.element("Melon")!!.values)
+        assertEquals(values("Colour" to "green", "Size" to "small"), new.element("cherry")!!.values)
+        assertEquals(values("Colour" to "red", "Size" to "big"), new.element("Melon")!!.values)
         assertEquals(listOf(morning), new.element("Melon")!!.times)
         assertEquals(emptyMap<String, String>(), new.element("Box")!!.values)
     }
@@ -109,18 +112,18 @@ class StatsTest {
     @Test
     fun `removing a value or a category keeps elements and counts`() {
         val noRed = stats.saveCategory("Color", "Color", listOf("green" to "green"), null)
-        assertEquals(Element("cherry", 5, mapOf("Size" to "small")), noRed.element("cherry"))
-        assertEquals("green", noRed.element("Melon")!!.values["Color"])
+        assertEquals(Element("cherry", 5, values("Size" to "small")), noRed.element("cherry"))
+        assertEquals(setOf("green"), noRed.element("Melon")!!.values["Color"])
         val noColor = stats.deleteCategory("Color")
         assertEquals(listOf("Size"), noColor.categories.map { it.name })
-        assertEquals(Element("Melon", 2, mapOf("Size" to "big"), listOf(morning)), noColor.element("Melon"))
+        assertEquals(Element("Melon", 2, values("Size" to "big"), listOf(morning)), noColor.element("Melon"))
         assertEquals(4, noColor.elements.size)
     }
 
     @Test
     fun `the file is readable text`() {
         val text = stats.toText()
-        assertEquals("stats 4\ncategory\tColor\tred\tgreen\n", text.lines().take(2).joinToString("\n") + "\n")
+        assertEquals("stats 5\ncategory\tColor\tred\tgreen\n", text.lines().take(2).joinToString("\n") + "\n")
         assertEquals("element\tcherry\t5\tColor\tred\tSize\tsmall", text.lines()[3])
         assertEquals("element\tMelon\t2\tColor\tgreen\tSize\tbig", text.lines()[4])
         assertEquals("counted\t2026-12-31T09:05+01:00", text.lines()[5])
@@ -137,7 +140,7 @@ class StatsTest {
             "element\tA", "element\tA\tmany", "other", "counted\t2026-12-31T09:05+01:00",
             "element\tA\t1\ncounted\ttoday", "element\tA\t0\ncounted\t2026-12-31T09:05+01:00",
         )
-        for (text in listOf("", "stats 5\n") + lines.map { "stats 2\n$it\n" }) {
+        for (text in listOf("", "stats 6\n") + lines.map { "stats 2\n$it\n" }) {
             assertThrows(FormatException::class.java) { Stats.fromText(text) }
         }
     }
@@ -156,7 +159,7 @@ class StatsTest {
     @Test
     fun `data from older versions still opens`() {
         val old = Stats.fromText("stats 1\ncategory\tColor\tred\nelement\tApple\t12\tColor\tred\n")
-        assertEquals(Stats(listOf(Category("Color", listOf("red"))), listOf(Element("Apple", 12, mapOf("Color" to "red")))), old)
+        assertEquals(Stats(listOf(Category("Color", listOf("red"))), listOf(Element("Apple", 12, values("Color" to "red")))), old)
         assertEquals(old, Stats.fromText(old.toText()))
         val newer = "stats 2\nelement\tApple\t12\ncounted\t2026-12-31T18:03:10+01:00\n"
         assertEquals(listOf(Element("Apple", 12, times = listOf(evening))), Stats.fromText(newer).elements)
@@ -175,7 +178,7 @@ class StatsTest {
         assertEquals(
             Stats(
                 listOf(Category("Color", listOf("red"))),
-                listOf(Element("Apple", 2, mapOf("Color" to "red"), listOf(evening)), Element("Plum")),
+                listOf(Element("Apple", 2, values("Color" to "red"), listOf(evening)), Element("Plum")),
             ),
             Stats.import(text),
         )
@@ -203,15 +206,15 @@ class StatsTest {
             Category("Form", listOf("round"), Parent("AB", "B")),
         ),
         listOf(
-            Element("One", 1, mapOf("AB" to "A", "Kind" to "x", "Shade" to "dark")),
-            Element("Two", 2, mapOf("AB" to "B")),
-            Element("Three", 3, mapOf("AB" to "A")),
+            Element("One", 1, values("AB" to "A", "Kind" to "x", "Shade" to "dark")),
+            Element("Two", 2, values("AB" to "B")),
+            Element("Three", 3, values("AB" to "A")),
         ),
     )
 
     @Test
     fun `subcategories can be nested`() {
-        fun names(vararg values: Pair<String, String>) = nested.applicable(mapOf(*values)).map { it.name }
+        fun names(vararg values: Pair<String, String>) = nested.applicable(io.github.smowheer.stats.values(*values)).map { it.name }
         assertEquals(listOf("AB"), names())
         assertEquals(listOf("AB", "Kind"), names("AB" to "A"))
         assertEquals(listOf("AB", "Kind", "Shade"), names("AB" to "A", "Kind" to "x"))
@@ -219,8 +222,8 @@ class StatsTest {
         // Nothing can belong to itself or to something below it.
         assertEquals(listOf(Parent("AB", "A"), Parent("AB", "B"), Parent("Form", "round")), nested.possibleParents("Kind"))
         assertEquals(emptyList<Parent>(), nested.possibleParents("AB"))
-        val moved = nested.save("One", nested.element("One")!!.let { it.copy(values = it.values + ("AB" to "B")) })
-        assertEquals(mapOf("AB" to "B"), moved.element("One")!!.values)
+        val moved = nested.save("One", nested.element("One")!!.let { it.copy(values = it.values + ("AB" to setOf("B"))) })
+        assertEquals(values("AB" to "B"), moved.element("One")!!.values)
         assertEquals(nested, Stats.import(nested.toText()))
         assertEquals("subcategory\tAB\tA\tKind\tx\ty", nested.toText().lines()[2])
     }
@@ -230,7 +233,7 @@ class StatsTest {
         val new = nested.saveCategory("AB", "Group", listOf("B" to "B", "A" to "Alpha"), null)
         assertEquals(listOf("Group", "Form", "Kind", "Shade"), new.categories.map { it.name })
         assertEquals(Parent("Group", "Alpha"), new.category("Kind")!!.parent)
-        assertEquals(mapOf("Group" to "Alpha", "Kind" to "x", "Shade" to "dark"), new.element("One")!!.values)
+        assertEquals(values("Group" to "Alpha", "Kind" to "x", "Shade" to "dark"), new.element("One")!!.values)
         assertEquals(0, new.elementsWithLosses(nested))
     }
 
@@ -249,7 +252,7 @@ class StatsTest {
     @Test
     fun `moving a category to another value drops what no longer applies`() {
         val new = nested.saveCategory("Kind", "Kind", listOf("x" to "x", "y" to "y"), Parent("AB", "B"))
-        assertEquals(mapOf("AB" to "A"), new.element("One")!!.values)
+        assertEquals(values("AB" to "A"), new.element("One")!!.values)
         assertEquals(1, new.elementsWithLosses(nested))
     }
 
@@ -322,11 +325,11 @@ class StatsTest {
     fun `import adds and never changes what is there`() {
         val here = Stats(
             listOf(Category("Color", listOf("red", "green"))),
-            listOf(Element("Apple", 5, mapOf("Color" to "red"), listOf(morning), pinned = true), Element("Box", 0)),
+            listOf(Element("Apple", 5, values("Color" to "red"), listOf(morning), pinned = true), Element("Box", 0)),
         )
         val file = Stats(
             listOf(Category("Color", listOf("green"))),
-            listOf(Element("apple", 90, mapOf("Color" to "green")), Element("Plum", 3, mapOf("Color" to "green"), listOf(evening))),
+            listOf(Element("apple", 90, values("Color" to "green")), Element("Plum", 3, values("Color" to "green"), listOf(evening))),
         )
         val merged = here.add(file)
         assertEquals(here.elements + file.elements[1], merged.elements)
@@ -345,7 +348,7 @@ class StatsTest {
                 Category("Shade", listOf("dark"), Parent("color", "Red")),
                 Category("Depth", listOf("deep"), Parent("Shade", "dark")),
             ),
-            listOf(Element("Plum", 3, mapOf("color" to "Red", "Shade" to "dark", "Depth" to "deep"))),
+            listOf(Element("Plum", 3, values("color" to "Red", "Shade" to "dark", "Depth" to "deep"))),
         )
         val merged = here.add(file)
         assertEquals(
@@ -357,7 +360,7 @@ class StatsTest {
             ),
             merged.categories,
         )
-        assertEquals(mapOf("Color" to "red", "Shade" to "dark", "Depth" to "deep"), merged.elements.single().values)
+        assertEquals(values("Color" to "red", "Shade" to "dark", "Depth" to "deep"), merged.elements.single().values)
         // What was merged can be read again.
         assertEquals(merged, Stats.import(merged.toText()))
 
@@ -365,6 +368,77 @@ class StatsTest {
         val other = Stats(listOf(Category("Color", listOf("red", "green")), Category("Shade", listOf("light"), Parent("Color", "green"))))
         val kept = other.add(file)
         assertEquals(Parent("Color", "green"), kept.category("Shade")!!.parent)
-        assertEquals(mapOf("Color" to "red"), kept.elements.single().values)
+        assertEquals(values("Color" to "red"), kept.elements.single().values)
+    }
+
+    private val people = Stats(
+        listOf(
+            Category("Specialty", listOf("singing", "climbing", "diving"), several = true),
+            Category("Depth", listOf("deep"), Parent("Specialty", "diving")),
+            Category("City", listOf("Rome")),
+        ),
+        listOf(
+            Element("Ann", 1, values("Specialty" to "diving", "Specialty" to "singing", "Depth" to "deep")),
+            Element("Bob", 2, values("Specialty" to "climbing", "City" to "Rome")),
+            Element("Cem", 3),
+        ),
+    )
+
+    @Test
+    fun `filter finds an element by each of its values`() {
+        fun names(vararg wanted: String?) = people.find("", mapOf("Specialty" to wanted.toSet()), Sort.NAME).map { it.name }
+        assertEquals(listOf("Ann"), names("diving"))
+        assertEquals(listOf("Ann"), names("singing"))
+        assertEquals(listOf("Ann", "Bob"), names("singing", "climbing"))
+        assertEquals(listOf("Cem"), names(null))
+        assertEquals(listOf("Ann", "Cem"), names(null, "diving"))
+    }
+
+    @Test
+    fun `several values are saved and follow changes`() {
+        val lines = people.toText().lines()
+        assertEquals(listOf("category\tSpecialty\tsinging\tclimbing\tdiving", "several"), lines.subList(1, 3))
+        assertEquals("element\tAnn\t1\tSpecialty\tdiving\tSpecialty\tsinging\tDepth\tdeep", lines[5])
+        assertEquals(people, Stats.fromText(people.toText()))
+        assertEquals(people, Stats.import(people.toText()))
+
+        // Whatever else is chosen, the subcategory of diving stays until diving is gone.
+        val renamed = people.saveCategory("Specialty", "Skill", listOf("diving" to "scuba", "singing" to "singing", "climbing" to "climbing"), null)
+        assertEquals(values("Skill" to "scuba", "Skill" to "singing", "Depth" to "deep"), renamed.element("Ann")!!.values)
+        assertEquals(listOf("scuba", "singing"), renamed.element("Ann")!!.chosen(renamed.category("Skill")!!))
+        assertEquals(true, renamed.category("Skill")!!.several)
+        val fewer = people.saveCategory("Specialty", "Specialty", listOf("diving" to "diving"), null)
+        assertEquals(values("Specialty" to "diving", "Depth" to "deep"), fewer.element("Ann")!!.values)
+        assertEquals(2, fewer.elementsWithLosses(people))
+        val ann = people.element("Ann")!!
+        val noDiving = people.save("Ann", ann.copy(values = ann.values + ("Specialty" to setOf("singing"))))
+        assertEquals(values("Specialty" to "singing"), noDiving.element("Ann")!!.values)
+    }
+
+    @Test
+    fun `import refuses several values where only one is allowed`() {
+        val text = "stats 5\ncategory\tCity\tRome\tOslo\nelement\tAnn\t1\tCity\tRome\tCity\tOslo"
+        assertEquals(3, assertThrows(FormatException::class.java) { Stats.import(text) }.line)
+        assertEquals(2, assertThrows(FormatException::class.java) { Stats.import("stats 5\nseveral") }.line)
+        assertEquals(setOf("Rome", "Oslo"), Stats.import(text.replace("Oslo\n", "Oslo\nseveral\n")).elements[0].values["City"])
+    }
+
+    @Test
+    fun `import keeps several values`() {
+        val here = Stats(listOf(Category("Specialty", listOf("climbing", "diving"))), listOf(Element("Dan", 1, values("Specialty" to "diving"))))
+        val merged = here.add(people)
+        assertEquals(true, merged.category("Specialty")!!.several)
+        assertEquals(here.elements + people.elements, merged.elements)
+        // Without an element that needs it, the setting here stays.
+        assertEquals(false, here.add(people.deleteElement("Ann")).category("Specialty")!!.several)
+    }
+
+    @Test
+    fun `data with one value for each category still opens`() {
+        val old = "stats 4\ncategory\tColor\tred\nelement\tApple\t1\tColor\tred\npinned\n"
+        assertEquals(
+            Stats(listOf(Category("Color", listOf("red"))), listOf(Element("Apple", 1, values("Color" to "red"), pinned = true))),
+            Stats.fromText(old),
+        )
     }
 }

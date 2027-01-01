@@ -4,7 +4,7 @@ The list shall show how each element is categorized, without opening it.
 
 ## Status
 
-Approved by Smowheer on 2026-12-31
+Proposed
 
 ## Goal
 
@@ -19,6 +19,7 @@ Approved by Smowheer on 2026-12-31
 - AC-5: A value is not shortened if nothing would be left of it, or if two values of the category would then look the same.
 - AC-6: The first ten categories have different colors, which are readable in the light and the dark design.
 - AC-7: A screen reader names the category of each value.
+- AC-8: Several values of one category are next to each other, separated by commas, in the order of the values in the category.
 
 ## Assumptions
 
@@ -34,3 +35,4 @@ Approved by Smowheer on 2026-12-31
 - AC-6: Test `category colors are different and readable` in [screen tests](../../app/src/test/java/io/github/smowheer/stats/ScreensTest.kt)
 - AC-6: Test `category colors are readable in the dark` in [screen tests](../../app/src/test/java/io/github/smowheer/stats/ScreensTest.kt)
 - AC-7: Test `values have the color of their category` in [screen tests](../../app/src/test/java/io/github/smowheer/stats/ScreensTest.kt)
+- AC-8: Test `an element has several values where that is allowed` in [screen tests](../../app/src/test/java/io/github/smowheer/stats/ScreensTest.kt)

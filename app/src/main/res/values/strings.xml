@@ -51,6 +51,9 @@
     <string name="all_elements">all elements</string>
     <string name="only_value">only %1$s: %2$s</string>
     <string name="has_subcategories">“%1$s” has subcategories: %2$s. Delete them first, or let them apply to something else.</string>
+    <string name="several">Allow several values</string>
+    <string name="several_title">%1$s (several)</string>
+    <string name="has_several">These elements have several values in this category. Leave them only one first:\n\n%1$s</string>
     <string name="delete_category">Delete “%1$s”? Elements keep their counts and lose this category.</string>
     <string name="removes_values">This takes a category value from some elements: %1$d. They keep their counts.</string>
     <string name="error_name">Enter a name</string>
@@ -97,6 +100,7 @@
     <string name="import_categories">New categories: %1$d</string>
     <string name="import_values">New values in existing categories: %1$d</string>
     <string name="import_losses">New elements that lose a value, because its category applies to something else here: %1$d</string>
+    <string name="import_several">Will allow several values, because new elements have them: %1$s</string>
     <string name="import_keeps">\nEverything in the collection stays as it is.</string>
     <string name="import_nothing">There is nothing to add. Elements in the file that already exist: %1$d</string>
     <string name="imported">Added: %1$d, skipped: %2$d</string>

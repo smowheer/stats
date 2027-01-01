@@ -7,6 +7,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.TextView
 
@@ -15,6 +16,7 @@ class CategoryActivity : Activity() {
     private lateinit var store: Store
     private lateinit var name: EditText
     private lateinit var newValues: EditText
+    private lateinit var several: CheckBox
 
     /** One row for each value, in their order. The tag is the value that it started as, or null for a new one. */
     private lateinit var list: ViewGroup
@@ -28,6 +30,7 @@ class CategoryActivity : Activity() {
         name = findViewById(R.id.name)
         newValues = findViewById(R.id.new_values)
         list = findViewById(R.id.value_list)
+        several = findViewById(R.id.several)
 
         old = intent.getStringExtra(OLD_NAME)
         val category = old?.let { store.stats.category(it) }
@@ -35,6 +38,7 @@ class CategoryActivity : Activity() {
         name.setText(category?.name)
         category?.values?.forEach { addRow(it, list.childCount) }
         parent = category?.parent
+        several.isChecked = category?.several == true
 
         findViewById<TextView>(R.id.title).setText(if (old == null) R.string.new_category else R.string.edit_category)
         findViewById<View>(R.id.applies_to).apply {
@@ -106,6 +110,14 @@ class CategoryActivity : Activity() {
             .show()
     }
 
+    private fun tellSeveral(names: List<String>) {
+        val more = if (names.size > SHOWN) "\n" + getString(R.string.batch_more, names.size - SHOWN) else ""
+        AlertDialog.Builder(this)
+            .setMessage(getString(R.string.has_several, names.take(SHOWN).joinToString("\n") + more))
+            .setPositiveButton(R.string.close, null)
+            .show()
+    }
+
     private fun save() {
         val newName = clean(name.text)
         val existing = store.stats.category(newName)
@@ -128,7 +140,11 @@ class CategoryActivity : Activity() {
             values += null to text
         }
 
-        val stats = store.stats.saveCategory(old, newName, values, parent)
+        val stats = store.stats.saveCategory(old, newName, values, parent, several.isChecked)
+        if (!several.isChecked) {
+            val names = stats.elements.filter { it.values[newName].orEmpty().size > 1 }.map { it.name }
+            if (names.isNotEmpty()) return tellSeveral(names)
+        }
         val affected = if (old == null) 0 else stats.elementsWithLosses(store.stats)
         if (affected == 0) finishWith(stats)
         else confirm(getString(R.string.removes_values, affected), R.string.save) { finishWith(stats) }
@@ -157,5 +173,8 @@ class CategoryActivity : Activity() {
 
     companion object {
         const val OLD_NAME = "old_name"
+
+        /** How many elements a message names. */
+        private const val SHOWN = 10
     }
 }

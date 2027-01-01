@@ -353,7 +353,8 @@ class MainActivity : Activity() {
         val count = listed.minOfOrNull { it.count }
         val lowest = listed.filter { it.count == count }
         val element = lowest.filter { it.name != previous }.randomOrNull() ?: return
-        val values = store.stats.categories.mapNotNull { element.values[it.name] }.joinToString("  ·  ")
+        val values = store.stats.categories.map { element.chosen(it).joinToString() }.filter { it.isNotEmpty() }
+            .joinToString("  ·  ")
         val dialog = AlertDialog.Builder(this)
             .setTitle(element.name)
             .setMessage(getString(R.string.lucky_message, element.count, values).trim())
@@ -465,14 +466,16 @@ class MainActivity : Activity() {
         val before = new.elements.associateBy { it.name }
         val categories = merged.categories.size - old.categories.size
         val values = old.categories.sumOf { merged.category(it.name)!!.values.size - it.values.size }
-        val losses = added.count { it.values.size < before.getValue(it.name).values.size }
+        val losses = added.count { it.values.total() < before.getValue(it.name).values.total() }
         val lines = listOf(
             R.string.import_new to added.size,
             R.string.import_skipped to skipped,
             R.string.import_categories to categories,
             R.string.import_values to values,
             R.string.import_losses to losses,
-        ).filter { it.second > 0 }.map { (text, number) -> getString(text, number) }
+        ).filter { it.second > 0 }.map { (text, number) -> getString(text, number) }.toMutableList()
+        val several = old.categories.filter { !it.several && merged.category(it.name)!!.several }
+        if (several.isNotEmpty()) lines += getString(R.string.import_several, several.joinToString { it.name })
         AlertDialog.Builder(this)
             .setTitle(getString(R.string.import_title, current.name))
             .setMessage((lines + getString(R.string.import_keeps)).joinToString("\n"))
@@ -535,10 +538,11 @@ class MainActivity : Activity() {
             }
             row.findViewById<TextView>(R.id.element_values).apply {
                 text = colors.write { category ->
-                    element.values[category.name]?.let { category.shortValues[it] ?: it }
+                    element.chosen(category).joinToString { category.shortValues.getValue(it) }.ifEmpty { null }
                 }
                 contentDescription = store.stats.categories
-                    .mapNotNull { category -> element.values[category.name]?.let { "${category.name}: $it" } }
+                    .filter { it.name in element.values }
+                    .map { "${it.name}: ${element.chosen(it).joinToString()}" }
                     .joinToString()
                 visibility = if (text.isEmpty()) View.GONE else View.VISIBLE
             }

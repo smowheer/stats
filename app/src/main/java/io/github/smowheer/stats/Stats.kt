@@ -8,9 +8,15 @@ import java.util.Locale
 
 /**
  * Something the user defined to describe elements with, such as "Color" with "red" and "green". With a
- * [parent] it is a subcategory, and applies only to elements that have this value.
+ * [parent] it is a subcategory, and applies only to elements that have this value. An element has only one
+ * of the values, unless [several] are allowed.
  */
-data class Category(val name: String, val values: List<String>, val parent: Parent? = null) {
+data class Category(
+    val name: String,
+    val values: List<String>,
+    val parent: Parent? = null,
+    val several: Boolean = false,
+) {
     val title: String get() = if (parent == null) name else "${parent.value} › $name"
 
     /**
@@ -30,17 +36,20 @@ data class Category(val name: String, val values: List<String>, val parent: Pare
 data class Parent(val category: String, val value: String)
 
 /**
- * Something that is counted. [values] maps the name of a category to the value chosen in it. [times] are
+ * Something that is counted. [values] maps the name of a category to what is chosen in it. [times] are
  * the moments of the counts, oldest first. A typed count has none, so there can be fewer than [count].
  * A [pinned] element is at the top of the list.
  */
 data class Element(
     val name: String,
     val count: Long = 0,
-    val values: Map<String, String> = emptyMap(),
+    val values: Values = emptyMap(),
     val times: List<OffsetDateTime> = emptyList(),
     val pinned: Boolean = false,
 ) {
+    /** What is chosen in [category], in its order. */
+    fun chosen(category: Category): List<String> = category.values.filter { it in values[category.name].orEmpty() }
+
     /** Sets a typed count. If it is below the number of times, the latest ones are dropped. */
     fun withCount(new: Long): Element =
         copy(count = new, times = if (new < times.size) times.take(new.toInt()) else times)
@@ -51,6 +60,9 @@ data class Element(
  * saved, so do not rename them.
  */
 enum class Sort(val descending: Boolean) { COUNT(true), NAME(false), LAST(true) }
+
+/** The chosen values by category name. A category without any is left out. */
+typealias Values = Map<String, Set<String>>
 
 /** Selected values by category name. A null value selects the elements without a value. */
 typealias Filters = Map<String, Set<String?>>
@@ -63,11 +75,11 @@ data class Stats(val categories: List<Category> = emptyList(), val elements: Lis
     fun category(name: String): Category? = categories.find { same(it.name, name) }
 
     /** The categories that apply to an element with [values]. */
-    fun applicable(values: Map<String, String>): List<Category> {
+    fun applicable(values: Values): List<Category> {
         val names = mutableSetOf<String>()
         return categories.filter { category ->
             val parent = category.parent
-            val applies = parent == null || (parent.category in names && values[parent.category] == parent.value)
+            val applies = parent == null || (parent.category in names && parent.value in values[parent.category].orEmpty())
             if (applies) names += category.name
             applies
         }
@@ -104,8 +116,8 @@ data class Stats(val categories: List<Category> = emptyList(), val elements: Lis
     }
 
     private fun matches(element: Element, category: String, wanted: Set<String?>): Boolean {
-        val value = element.values[category]
-        return value in wanted && (value != null || applicable(element.values).any { it.name == category })
+        val values = element.values[category] ?: return null in wanted && applicable(element.values).any { it.name == category }
+        return values.any { it in wanted }
     }
 
     fun countUp(name: String, at: OffsetDateTime): Stats =
@@ -150,12 +162,14 @@ data class Stats(val categories: List<Category> = emptyList(), val elements: Lis
         val names = elements.mapTo(mutableSetOf()) { it.name.lowercase(Locale.ROOT) }
         val added = other.elements.filter { it.name.lowercase(Locale.ROOT) !in names }.map { element ->
             // The same name may be written with other capitals here.
-            val values = element.values.entries.associate { (name, value) ->
-                here(name).let { it.name to here(it, value) }
+            val values = element.values.entries.associate { (name, chosen) ->
+                here(name).let { category -> category.name to chosen.mapTo(mutableSetOf()) { here(category, it) } }
             }
             merged.onlyApplicable(element.copy(values = values))
         }
-        return merged.copy(elements = elements + added)
+        // Otherwise an element would lose what it has in the file.
+        val several = merged.categories.map { it.copy(several = it.several || added.hasSeveral(it.name)) }
+        return Stats(several, elements + added)
     }
 
     fun deleteElement(name: String): Stats = copy(elements = elements.filter { it.name != name })
@@ -163,10 +177,17 @@ data class Stats(val categories: List<Category> = emptyList(), val elements: Lis
     /**
      * Adds a category, or replaces the one called [old]. Each entry of [values] is a value's old name,
      * or null for a new value, and its new name. Elements and subcategories follow renamed values.
-     * Elements lose removed ones. A value with subcategories must not be removed.
+     * Elements lose removed ones. A value with subcategories must not be removed. [several] must not become
+     * false while an element has several values.
      */
-    fun saveCategory(old: String?, name: String, values: List<Pair<String?, String>>, parent: Parent?): Stats {
-        val category = Category(name, values.map { it.second }, parent)
+    fun saveCategory(
+        old: String?,
+        name: String,
+        values: List<Pair<String?, String>>,
+        parent: Parent?,
+        several: Boolean = old?.let { category(it)?.several } ?: false,
+    ): Stats {
+        val category = Category(name, values.map { it.second }, parent, several)
         if (old == null) return copy(categories = inOrder(categories + category))
         val renamed = values.mapNotNull { (from, to) -> from?.let { it to to } }.toMap()
         val new = Stats(
@@ -180,9 +201,9 @@ data class Stats(val categories: List<Category> = emptyList(), val elements: Lis
                 },
             ),
             elements.map { element ->
-                val value = element.values[old]?.let { renamed[it] }
+                val kept = element.values[old].orEmpty().mapNotNullTo(mutableSetOf()) { renamed[it] }
                 val others = element.values - old
-                element.copy(values = if (value == null) others else others + (name to value))
+                element.copy(values = if (kept.isEmpty()) others else others + (name to kept))
             },
         )
         // The category may now belong to another value, so it no longer applies to every element that had it.
@@ -203,7 +224,7 @@ data class Stats(val categories: List<Category> = emptyList(), val elements: Lis
 
     /** How many elements have fewer values than in [before]. */
     fun elementsWithLosses(before: Stats): Int =
-        elements.zip(before.elements).count { (new, old) -> new.values.size < old.values.size }
+        elements.zip(before.elements).count { (new, old) -> new.values.total() < old.values.total() }
 
     fun deleteCategory(name: String): Stats = Stats(
         categories.filter { it.name != name },
@@ -217,11 +238,12 @@ data class Stats(val categories: List<Category> = emptyList(), val elements: Lis
         categories.forEach { category ->
             val start = category.parent?.let { listOf("subcategory", it.category, it.value) } ?: listOf("category")
             line(start + category.name + category.values)
+            if (category.several) line(listOf("several"))
         }
         elements.forEach { element ->
             line(
                 listOf("element", element.name, element.count.toString()) +
-                    element.values.flatMap { listOf(it.key, it.value) },
+                    element.values.flatMap { (category, chosen) -> chosen.flatMap { listOf(category, it) } },
             )
             if (element.pinned) line(listOf("pinned"))
             element.times.forEach { line(listOf("counted", it.toString())) }
@@ -229,10 +251,13 @@ data class Stats(val categories: List<Category> = emptyList(), val elements: Lis
     }
 
     companion object {
-        private const val HEADER = "stats 4"
+        private const val HEADER = "stats 5"
 
-        /** Older versions had no times (1), no subcategories (2), and no pins (3). The rest is the same. */
-        private val OLD_HEADERS = listOf("stats 1", "stats 2", "stats 3")
+        /**
+         * Older versions had no times (1), no subcategories (2), no pins (3), and only one value of each
+         * category (4). The rest is the same.
+         */
+        private val OLD_HEADERS = listOf("stats 1", "stats 2", "stats 3", "stats 4")
 
         /** Reads what [toText] wrote. Throws [FormatException] for anything else. */
         fun fromText(text: String): Stats = read(text) { _, _ -> }
@@ -250,7 +275,9 @@ data class Stats(val categories: List<Category> = emptyList(), val elements: Lis
                 }
                 is Element -> before.element(new.name) == null && isClean(new.name) &&
                     before.applicable(new.values).let { categories ->
-                        new.values.all { (name, value) -> categories.any { it.name == name && value in it.values } }
+                        new.values.all { (name, chosen) ->
+                            categories.any { it.name == name && it.values.containsAll(chosen) && (it.several || chosen.size == 1) }
+                        }
                     }
                 else -> true
             }.let { require(it) }
@@ -284,11 +311,15 @@ data class Stats(val categories: List<Category> = emptyList(), val elements: Lis
                             check(soFar, category)
                             categories += category
                         }
+                        "several" -> {
+                            require(parts.size == 1 && categories.isNotEmpty() && elements.isEmpty())
+                            categories += categories.removeAt(categories.size - 1).copy(several = true)
+                        }
                         "element" -> {
                             require(parts.size >= 3 && parts.size % 2 == 1)
                             // The lines that follow add to this element's times.
                             times = mutableListOf()
-                            val values = parts.drop(3).chunked(2).associate { it[0] to it[1] }
+                            val values = parts.drop(3).chunked(2).groupBy({ it[0] }, { it[1] }).mapValues { it.value.toSet() }
                             val element = Element(parts[1], parts[2].toLong(), values, times)
                             require(element.count >= 0)
                             check(soFar, element)
@@ -315,6 +346,12 @@ data class Stats(val categories: List<Category> = emptyList(), val elements: Lis
         }
     }
 }
+
+/** How many values are chosen in all categories together. */
+fun Values.total(): Int = values.sumOf { it.size }
+
+/** Whether any of them has more than one value in [category]. */
+fun List<Element>.hasSeveral(category: String): Boolean = any { it.values[category].orEmpty().size > 1 }
 
 /** The text is not in the format of ADR-0002. [line] is the first wrong line, counted from 1. */
 class FormatException(val line: Int) : Exception("Line $line")

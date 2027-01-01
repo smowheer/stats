@@ -22,6 +22,7 @@ Proposed
 - AC-8: An element in the file whose name is already in the collection is skipped.
 - AC-9: Import adds the categories that the collection does not have, and the missing values to those it has. If a category applies to different elements in the collection than in the file, the collection's version stays, and new elements lose a value that does not fit it.
 - AC-10: Before importing, the app says how many elements it adds and skips, how many categories and values it adds, and how many elements lose a value, and can be stopped. Afterwards it says how many elements were added and skipped.
+- AC-11: If a new element has several values in a category that allows only one in the collection, the category allows several from then on. The app says so before importing.
 
 ## Out of scope
 
@@ -44,3 +45,4 @@ Proposed
 - AC-8: Test `import adds and never changes what is there` in [model tests](../../app/src/test/java/io/github/smowheer/stats/StatsTest.kt)
 - AC-9: Test `import adds missing categories and values` in [model tests](../../app/src/test/java/io/github/smowheer/stats/StatsTest.kt)
 - AC-10: Test `import says what it adds and skips` in [screen tests](../../app/src/test/java/io/github/smowheer/stats/ScreensTest.kt)
+- AC-11: Test `import keeps several values` in [model tests](../../app/src/test/java/io/github/smowheer/stats/StatsTest.kt)

@@ -7,7 +7,8 @@ shows each value in the color of its category, and when each element was last co
 app. Elements can be pinned to the top. Sort the list by count, name, or last count, in either direction, and filter it by the categories you
 defined, such as "Starting letter" with the values a, c, f, and g. If you can't decide, "Get lucky" suggests
 one of the elements with the lowest count. If a name doesn't exist yet, the
-button at the bottom adds it, and all its categories can be chosen on one screen. A value can have
+button at the bottom adds it, and all its categories can be chosen on one screen. A category can allow several
+values for an element, such as all specialties of a person. A value can have
 subcategories, which apply only to elements with that value.
 
 Different subjects can have separate collections, each with its own elements and categories. The menu at
