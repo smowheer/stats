@@ -39,7 +39,7 @@ documentation.
 - [REQ-0012: Show all category values in the list](requirements/REQ-0012-values-in-list.md)
 - [REQ-0013: Pin elements to the top](requirements/REQ-0013-pin-elements.md)
 - [REQ-0014: Add many elements from a text list](requirements/REQ-0014-batch-add.md)
-- [REQ-0015: Show the total count](requirements/REQ-0015-total-count.md)
+- [REQ-0015: Show the total count and the number of elements](requirements/REQ-0015-total-count.md)
 - [REQ-0016: Suggest an element with the lowest count](requirements/REQ-0016-lucky-suggestion.md)
 - [REQ-0017: Copy an element's name](requirements/REQ-0017-copy-name.md)
 - [REQ-0018: Fit many elements on one screen](requirements/REQ-0018-compact-list.md)

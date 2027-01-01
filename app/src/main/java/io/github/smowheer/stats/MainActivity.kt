@@ -340,12 +340,15 @@ class MainActivity : Activity() {
             if (isNew(query)) getString(R.string.add_named, query) else getString(R.string.add_element)
     }
 
+    /** Shows the number of elements and the sum of their counts, also for the list if it has fewer. */
     private fun showTotal() {
-        val all = store.stats.elements.sumOf { it.count }
-        val number = NumberFormat.getIntegerInstance()
+        val format = NumberFormat.getIntegerInstance()
+        val all = store.stats.elements
+        val size = format.format(all.size)
+        val total = format.format(all.sumOf { it.count })
         findViewById<TextView>(R.id.total).text =
-            if (shown.size == store.stats.elements.size) getString(R.string.total, number.format(all))
-            else getString(R.string.total_shown, number.format(listed().sumOf { it.count }), number.format(all))
+            if (shown.size == all.size) getString(R.string.total, size, total)
+            else getString(R.string.total_shown, format.format(shown.size), size, format.format(listed().sumOf { it.count }), total)
     }
 
     /** The elements in the list, with their current counts. */

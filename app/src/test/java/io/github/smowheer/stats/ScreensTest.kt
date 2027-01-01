@@ -662,22 +662,22 @@ class ScreensTest {
     @Test
     fun `the total follows every count`() {
         val main = main()
-        assertEquals("Total: 9", main.text(R.id.total))
+        assertEquals("Elements: 3 · Total: 9", main.text(R.id.total))
         main.row(1).findViewById<View>(R.id.plus).performClick()
-        assertEquals("Total: 10", main.text(R.id.total))
+        assertEquals("Elements: 3 · Total: 10", main.text(R.id.total))
         main.row(1).findViewById<View>(R.id.minus).performClick()
-        assertEquals("Total: 9", main.text(R.id.total))
+        assertEquals("Elements: 3 · Total: 9", main.text(R.id.total))
     }
 
     @Test
     fun `the total also shows the sum of a filtered list`() {
         val main = main()
         main.type(R.id.search, "cherry")
-        assertEquals("In this list: 5 · Total: 9", main.text(R.id.total))
+        assertEquals("Elements: 1 of 3 · Total: 5 of 9", main.text(R.id.total))
         main.row(0).findViewById<View>(R.id.plus).performClick()
-        assertEquals("In this list: 6 · Total: 10", main.text(R.id.total))
+        assertEquals("Elements: 1 of 3 · Total: 6 of 10", main.text(R.id.total))
         main.tap(R.id.clear_search)
-        assertEquals("Total: 10", main.text(R.id.total))
+        assertEquals("Elements: 3 · Total: 10", main.text(R.id.total))
     }
 
     @Test
@@ -893,7 +893,7 @@ class ScreensTest {
         val main = main()
         main.addCollection("Birds")
         assertEquals(emptyList<String>(), main.names())
-        assertEquals("Total: 0", main.text(R.id.total))
+        assertEquals("Elements: 0 · Total: 0", main.text(R.id.total))
 
         // Every other screen changes the open collection too.
         main.type(R.id.search, "Robin")
@@ -1212,5 +1212,41 @@ class ScreensTest {
         assertFalse(main.isFinishing)
         main.goBack()
         assertTrue(main.isFinishing)
+    }
+
+    @Test
+    fun `the number of elements is shown with the total`() {
+        val main = main()
+        assertTrue(main.text(R.id.total).startsWith("Elements: 3 ·"))
+        main.tap(R.id.filter)
+        tapChip(dialog().findViewById(R.id.groups), "green")
+        assertTrue(main.text(R.id.total).startsWith("Elements: 1 of 3 ·"))
+        press(AlertDialog.BUTTON_NEUTRAL)
+        main.type(R.id.search, "Plum")
+        assertTrue(main.text(R.id.total).startsWith("Elements: 0 of 3 ·"))
+        main.tap(R.id.add)
+        main.next<ElementActivity>().tap(R.id.save)
+        assertTrue(open<MainActivity>().text(R.id.total).startsWith("Elements: 4 ·"))
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // Measures text like a phone does.
+    @Config(qualifiers = "w360dp-h740dp")
+    fun `numbers and a long collection name fit on one line`() {
+        val main = main()
+        main.addCollection("Garden birds in spring and summer")
+        Store(app, "stats-2.txt").stats = Stats(elements = List(1000) { Element("Element $it", 99) })
+        val reopened = Robolectric.buildActivity(MainActivity::class.java)
+            .setup(Bundle().apply { putString(Store.COLLECTION, "stats-2.txt") }).visible().get()
+        idle()
+        reopened.type(R.id.search, "1")
+        val total = reopened.findViewById<TextView>(R.id.total)
+        val name = reopened.findViewById<TextView>(R.id.collection)
+        assertEquals("Elements: 271 of 1,000 · Total: 26,829 of 99,000", total.text.toString())
+        assertEquals(1, total.lineCount)
+        assertEquals(0, total.layout.getEllipsisCount(0))
+        assertEquals(1, name.lineCount)
+        assertTrue("${name.width}", name.width > 20)
+        assertTrue(name.right <= total.left)
     }
 }
