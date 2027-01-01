@@ -71,7 +71,6 @@ class MainActivity : Activity() {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
             override fun afterTextChanged(s: Editable?) {
-                handleBack()
                 refresh()
             }
         })
@@ -235,14 +234,21 @@ class MainActivity : Activity() {
         if (Build.VERSION.SDK_INT >= 33) OnBackInvokedCallback { goBack() } else null
     }
 
-    /** Clears the search first. Then it closes the app, so that it opens the default collection next time. */
+    /** Clears the search, then the filter. Then it closes the app, which opens the default collection next time. */
     private fun goBack() {
-        if (search.text.isEmpty()) finish() else search.setText("")
+        if (search.text.isNotEmpty()) {
+            search.setText("")
+        } else if (filters.isNotEmpty()) {
+            filters.clear()
+            refresh()
+        } else {
+            finish()
+        }
     }
 
     /** Since Android 12, going back keeps the app open in the background. That is fine for the default collection. */
     private fun androidGoesBack() =
-        search.text.isEmpty() && (!::current.isInitialized || current.file == collections.list.default)
+        search.text.isEmpty() && filters.isEmpty() && (!::current.isInitialized || current.file == collections.list.default)
 
     private fun handleBack() {
         val handle = !androidGoesBack()
@@ -291,6 +297,7 @@ class MainActivity : Activity() {
     }
 
     private fun refresh() {
+        handleBack()
         // Android restores the search text before the data is read.
         if (!::store.isInitialized) return
         val query = clean(search.text)

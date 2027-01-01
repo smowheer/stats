@@ -1172,4 +1172,45 @@ class ScreensTest {
         val restored = Robolectric.buildActivity(ElementActivity::class.java, intent).setup(state).visible().get()
         assertEquals(listOf("red", "green", "small"), restored.selected())
     }
+
+    @Test
+    fun `going back clears the search and then the filter`() {
+        val main = main()
+        val closes = if (Build.VERSION.SDK_INT >= 33) main.backCallback() else null
+        main.tap(R.id.filter)
+        tapChip(dialog().findViewById(R.id.groups), "green")
+        press(AlertDialog.BUTTON_POSITIVE)
+        main.type(R.id.search, "e")
+        assertEquals(listOf("Melon"), main.names())
+        main.goBack()
+        assertEquals("", main.text(R.id.search))
+        assertTrue(main.findViewById<View>(R.id.filter_summary).isShown)
+        main.goBack()
+        assertFalse(main.findViewById<View>(R.id.filter_summary).isShown)
+        assertEquals(3, main.names().size)
+        assertFalse(main.isFinishing)
+        // Then Android closes the app itself.
+        if (Build.VERSION.SDK_INT >= 33) {
+            assertEquals(closes, main.backCallback())
+        } else {
+            main.goBack()
+            assertTrue(main.isFinishing)
+        }
+    }
+
+    @Test
+    fun `going back clears the filter in another collection too`() {
+        val main = main()
+        main.addCollection("Birds")
+        main.openMenu("Make “Birds” the default")
+        main.openMenu("Stats")
+        main.tap(R.id.filter)
+        tapChip(dialog().findViewById(R.id.groups), "green")
+        press(AlertDialog.BUTTON_POSITIVE)
+        main.goBack()
+        assertEquals(3, main.names().size)
+        assertFalse(main.isFinishing)
+        main.goBack()
+        assertTrue(main.isFinishing)
+    }
 }
