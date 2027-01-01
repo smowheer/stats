@@ -19,7 +19,7 @@ class BatchActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_batch)
-        store = Store(this)
+        store = openStore()
         separator = findViewById(R.id.separator)
         text = findViewById(R.id.text)
         val watcher = object : TextWatcher {

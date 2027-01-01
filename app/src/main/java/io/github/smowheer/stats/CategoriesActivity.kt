@@ -21,7 +21,7 @@ class CategoriesActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        store = Store(this)
+        store = openStore()
         list.removeAllViews()
         store.stats.categories.filter { it.parent == null }.forEach { addBlock(list, it) }
     }
@@ -63,5 +63,9 @@ class CategoriesActivity : Activity() {
             ?: emptyList()
 
     private fun open(category: String?) =
-        startActivity(Intent(this, CategoryActivity::class.java).putExtra(CategoryActivity.OLD_NAME, category))
+        startActivity(
+            Intent(this, CategoryActivity::class.java)
+                .putExtra(Store.COLLECTION, intent.getStringExtra(Store.COLLECTION))
+                .putExtra(CategoryActivity.OLD_NAME, category),
+        )
 }

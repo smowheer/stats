@@ -23,7 +23,7 @@ class ElementActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_element)
-        store = Store(this)
+        store = openStore()
         name = findViewById(R.id.name)
         count = findViewById(R.id.count)
         pinned = findViewById(R.id.pinned)
