@@ -4,7 +4,7 @@ The app shall find elements by typing part of their name.
 
 ## Status
 
-Approved by Smowheer on 2026-12-31
+Approved by Smowheer on 2027-01-01
 
 ## Goal
 
@@ -15,9 +15,11 @@ Approved by Smowheer on 2026-12-31
 - AC-1: Every typed letter narrows the list to the elements whose name contains the typed text.
 - AC-2: Upper and lower case and accents make no difference.
 - AC-3: The search field is on the first screen, without opening a menu.
+- AC-4: While there is text in the search field, going back clears it and stays in the app. Without a search, going back leaves the app.
 
 ## Verification
 
 - AC-1: Test `typing narrows the list` in [screen tests](../../app/src/test/java/io/github/smowheer/stats/ScreensTest.kt)
 - AC-2: Test `search ignores case and accents` in [model tests](../../app/src/test/java/io/github/smowheer/stats/StatsTest.kt)
 - AC-3: Test `typing narrows the list` in [screen tests](../../app/src/test/java/io/github/smowheer/stats/ScreensTest.kt)
+- AC-4: Test `going back clears the search first` in [screen tests](../../app/src/test/java/io/github/smowheer/stats/ScreensTest.kt)
