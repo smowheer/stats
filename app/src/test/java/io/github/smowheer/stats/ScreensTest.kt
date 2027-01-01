@@ -9,10 +9,13 @@ import android.content.pm.PackageManager
 import android.graphics.Color
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.os.Looper
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
 import android.view.MotionEvent
+import android.view.Menu
+import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import android.widget.CheckBox
@@ -328,12 +331,21 @@ class ScreensTest {
         assertNull(saved.element("Cherry"))
     }
 
-    private fun MainActivity.openMenu(entry: Int) {
+    /** All entries of the menu, also those one level down. */
+    private fun MainActivity.menu(): List<MenuItem> {
         tap(R.id.more)
-        val menu = ShadowPopupMenu.getLatestPopupMenu()
-        val item = (0 until menu.menu.size()).map { menu.menu.getItem(it) }.first { it.title == getString(entry) }
-        shadowOf(menu).onMenuItemClickListener.onMenuItemClick(item)
+        fun entries(menu: Menu): List<MenuItem> = (0 until menu.size()).map { menu.getItem(it) }
+            .flatMap { listOf(it) + (it.subMenu?.let(::entries) ?: emptyList()) }
+        return entries(ShadowPopupMenu.getLatestPopupMenu().menu)
     }
+
+    private fun MainActivity.openMenu(entry: String) {
+        val item = menu().first { it.title == entry }
+        shadowOf(ShadowPopupMenu.getLatestPopupMenu()).onMenuItemClickListener.onMenuItemClick(item)
+        idle()
+    }
+
+    private fun MainActivity.openMenu(entry: Int) = openMenu(getString(entry))
 
     /** Picks an entry of the menu and then [file] in Android's file picker. */
     private fun MainActivity.choose(entry: Int, file: File) {
@@ -812,15 +824,20 @@ class ScreensTest {
         return dispatcher.javaClass.getMethod("getTopCallback").invoke(dispatcher) as OnBackInvokedCallback?
     }
 
+    /** Goes back where the app handles it. */
+    private fun MainActivity.goBack() {
+        @Suppress("DEPRECATION")
+        if (Build.VERSION.SDK_INT >= 33) backCallback()!!.onBackInvoked() else onBackPressed()
+        idle()
+    }
+
     @Test
     fun `going back clears the search first`() {
         val main = main()
         val closes = if (Build.VERSION.SDK_INT >= 33) main.backCallback() else null
         repeat(2) {
             main.type(R.id.search, "mel")
-            @Suppress("DEPRECATION")
-            if (Build.VERSION.SDK_INT >= 33) main.backCallback()!!.onBackInvoked() else main.onBackPressed()
-            idle()
+            main.goBack()
             assertEquals("", main.text(R.id.search))
             assertEquals(3, main.names().size)
             assertFalse(main.isFinishing)
@@ -832,5 +849,177 @@ class ScreensTest {
             main.onBackPressed()
             assertTrue(main.isFinishing)
         }
+    }
+
+    /** Types into the dialog that asks for a collection's name. */
+    private fun enterName(name: String) {
+        dialog().findViewById<EditText>(R.id.value).setText(name)
+        press(AlertDialog.BUTTON_POSITIVE)
+    }
+
+    private fun MainActivity.addCollection(name: String) {
+        openMenu(R.string.new_collection)
+        enterName(name)
+    }
+
+    private val second get() = Store(app, "stats-2.txt").stats
+
+    @Test
+    fun `collections are separate`() {
+        val main = main()
+        main.addCollection("Birds")
+        assertEquals(emptyList<String>(), main.names())
+        assertEquals("Total: 0", main.text(R.id.total))
+
+        // Every other screen changes the open collection too.
+        main.type(R.id.search, "Robin")
+        main.tap(R.id.add)
+        main.next<ElementActivity>().tap(R.id.save)
+        main.tap(R.id.categories)
+        val categories = main.next<CategoriesActivity>()
+        categories.tap(R.id.add_category)
+        val category = categories.next<CategoryActivity>()
+        category.type(R.id.name, "Place")
+        category.type(R.id.new_values, "garden")
+        category.tap(R.id.save)
+        main.openMenu(R.string.batch_title)
+        val batch = main.next<BatchActivity>()
+        batch.type(R.id.text, "Wren | 2")
+        batch.tap(R.id.add)
+        assertEquals(listOf("Robin" to 0L, "Wren" to 2L), second.elements.map { it.name to it.count })
+        assertEquals(listOf("Place"), second.categories.map { it.name })
+        assertEquals(fruit, saved)
+
+        main.openMenu("Stats (default)")
+        assertEquals(listOf("Cherry", "Melon", "Box"), main.names())
+        assertEquals("", main.text(R.id.search))
+        main.row(0).findViewById<View>(R.id.plus).performClick()
+        assertEquals(6L, saved.element("Cherry")!!.count)
+        main.openMenu("Birds")
+        assertEquals(listOf("Wren", "Robin"), main.names())
+        main.row(0).findViewById<View>(R.id.plus).performClick()
+        assertEquals(3L, second.element("Wren")!!.count)
+        main.row(0).performClick()
+        assertEquals("Wren", main.next<ElementActivity>().text(R.id.name))
+    }
+
+    @Test
+    fun `a filter does not follow into another collection`() {
+        val main = main()
+        main.tap(R.id.filter)
+        tapChip(dialog().findViewById(R.id.groups), "red")
+        main.addCollection("Birds")
+        assertFalse(main.findViewById<View>(R.id.filter_summary).isShown)
+        main.openMenu("Stats (default)")
+        assertEquals(3, main.names().size)
+    }
+
+    @Test
+    fun `a collection is added and renamed`() {
+        val main = main()
+        assertFalse(main.findViewById<View>(R.id.collection).isShown)
+        main.openMenu(R.string.new_collection)
+        enterName(" ")
+        assertTrue(dialog().isShowing)
+        enterName("stats")
+        assertTrue(dialog().isShowing)
+        enterName("Birds")
+        assertFalse(dialog().isShowing)
+        assertTrue(main.findViewById<View>(R.id.collection).isShown)
+        assertEquals("Birds", main.text(R.id.collection))
+        main.openMenu("Rename “Birds”")
+        enterName("Stats")
+        assertTrue(dialog().isShowing)
+        enterName("Garden birds")
+        assertEquals("Garden birds", main.text(R.id.collection))
+        assertEquals(listOf("Stats", "Garden birds"), Collections(app).list.all.map { it.name })
+    }
+
+    @Test
+    fun `the app opens with the default collection`() {
+        val main = main()
+        main.addCollection("Birds")
+        main.goBack()
+        assertTrue(main.isFinishing)
+        val again = open<MainActivity>()
+        assertEquals("Stats", again.text(R.id.collection))
+        again.openMenu("Birds")
+        again.openMenu("Make “Birds” the default")
+        assertEquals("Birds", open<MainActivity>().text(R.id.collection))
+    }
+
+    @Test
+    fun `the open collection stays open in the background`() {
+        Store(app).stats = fruit
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup().visible()
+        controller.get().addCollection("Birds")
+        controller.pause().resume()
+        assertEquals("Birds", controller.get().text(R.id.collection))
+        // Android closes the app in the background and restores it.
+        val state = Bundle()
+        controller.pause().stop().saveInstanceState(state).destroy()
+        val restored = Robolectric.buildActivity(MainActivity::class.java).setup(state).visible().get()
+        assertEquals("Birds", restored.text(R.id.collection))
+        assertEquals(emptyList<String>(), restored.names())
+    }
+
+    @Test
+    fun `deleting a collection asks first`() {
+        val main = main()
+        assertTrue(main.menu().none { it.title == "Delete “Stats”" })
+        main.addCollection("Birds")
+        main.openMenu("Make “Birds” the default")
+        main.openMenu("Stats")
+        main.openMenu("Delete “Stats”")
+        assertTrue(shadowOf(dialog()).message.contains("3 elements"))
+        press(AlertDialog.BUTTON_NEGATIVE)
+        assertEquals(fruit, saved)
+        main.openMenu("Birds (default)")
+        main.openMenu("Delete “Birds”")
+        press(AlertDialog.BUTTON_POSITIVE)
+        assertEquals(listOf("Cherry", "Melon", "Box"), main.names())
+        assertEquals(fruit, saved)
+        assertEquals("stats.txt", Collections(app).list.default)
+        assertTrue(main.menu().none { it.title == "Delete “Stats”" })
+        // A new one starts empty, also if it gets the same file.
+        main.addCollection("Birds")
+        assertEquals(emptyList<String>(), main.names())
+    }
+
+    @Test
+    fun `data from before collections becomes the first one`() {
+        File(app.filesDir, "stats.txt").writeText(fruit.toText())
+        val main = open<MainActivity>()
+        assertEquals(listOf("Cherry", "Melon", "Box"), main.names())
+        main.addCollection("Birds")
+        main.goBack()
+        assertEquals(listOf("Cherry", "Melon", "Box"), open<MainActivity>().names())
+        assertEquals(fruit.toText(), File(app.filesDir, "stats.txt").readText())
+    }
+
+    @Test
+    fun `export and import use only the open collection`() {
+        val main = main()
+        main.addCollection("Birds: 1/2")
+        val file = File(app.cacheDir, "birds.txt").apply { writeText("stats 2\nelement\tWren\t7") }
+        main.choose(R.string.import_file, file)
+        press(AlertDialog.BUTTON_POSITIVE)
+        assertEquals(listOf("Wren"), main.names())
+        assertEquals(fruit, saved)
+        main.openMenu(R.string.export_file)
+        val picker = shadowOf(main).nextStartedActivity
+        assertEquals("Birds- 1-2-${LocalDate.now()}.txt", picker.getStringExtra(Intent.EXTRA_TITLE))
+        shadowOf(main).receiveResult(picker, Activity.RESULT_OK, Intent().setData(Uri.fromFile(file)))
+        idle()
+        assertEquals(second.toText(), file.readText())
+    }
+
+    @Test
+    fun `an unreadable list of collections is reported and left unchanged`() {
+        val file = File(app.filesDir, Collections.FILE)
+        file.writeText("collections 99\n")
+        open<MainActivity>()
+        assertTrue(dialog().isShowing)
+        assertEquals("collections 99\n", file.readText())
     }
 }

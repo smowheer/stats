@@ -24,7 +24,7 @@ class CategoryActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_category)
-        store = Store(this)
+        store = openStore()
         name = findViewById(R.id.name)
         newValues = findViewById(R.id.new_values)
         list = findViewById(R.id.value_list)

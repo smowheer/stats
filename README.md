@@ -10,10 +10,13 @@ one of the elements with the lowest count. If a name doesn't exist yet, the
 button at the bottom adds it, and all its categories can be chosen on one screen. A value can have
 subcategories, which apply only to elements with that value.
 
-The app has no internet access. It keeps everything in one plain text file in its private storage, so
-uninstalling the app deletes the data. The menu at the top right adds many elements at once from a
-list with lines such as `name | 12`. It also exports the data to a text file of your own
-and imports such a file; [ADR-0002](.rdd/adrs/ADR-0002-one-text-file.md) describes the format. If the phone's own backup is on, Android may include the file
+Different subjects can have separate collections, each with its own elements and categories. The menu at
+the top right switches between them, and sets which one the app opens with.
+
+The app has no internet access. It keeps each collection in one plain text file in its private storage, so
+uninstalling the app deletes the data. The menu also adds many elements at once from a
+list with lines such as `name | 12`. It exports the open collection to a text file of your own
+and imports such a file; [ADR-0002](.rdd/adrs/ADR-0002-one-text-file.md) describes the format. If the phone's own backup is on, Android may include the files
 in it. Android 8.0 or later is required.
 
 ## Build

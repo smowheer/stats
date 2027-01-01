@@ -24,7 +24,7 @@ Approved by Smowheer on 2026-12-31
 
 ## Assumptions
 
-- Category names are unique in the whole app. "A" and "B" cannot both have a subcategory called "Kind".
+- Category names are unique in the whole collection. "A" and "B" cannot both have a subcategory called "Kind".
 
 ## Verification
 

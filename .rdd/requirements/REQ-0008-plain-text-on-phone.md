@@ -4,7 +4,7 @@ The app shall keep all elements, counts, and categories on the phone in a simple
 
 ## Status
 
-Approved by Smowheer on 2026-12-31
+Approved by Smowheer on 2027-01-01
 
 ## Goal
 
@@ -13,7 +13,7 @@ Approved by Smowheer on 2026-12-31
 ## Acceptance criteria
 
 - AC-1: Every change is saved at once and is still there after the app is closed and opened again.
-- AC-2: The data is one text file that a person can read without the app.
+- AC-2: The data of each [collection](REQ-0019-collections.md) is one text file that a person can read without the app.
 - AC-3: If the app cannot read the file, it says so and leaves the file unchanged.
 - AC-4: The app cannot use the internet: it does not request that permission.
 - AC-5: Installing a newer version over an older one keeps all data.

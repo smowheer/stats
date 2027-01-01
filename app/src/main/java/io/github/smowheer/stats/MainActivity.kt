@@ -31,12 +31,19 @@ import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.temporal.ChronoUnit
 
-/** The list of elements: find, count, sort and filter. Tapping an element opens it. */
+/** The list of elements in one collection: find, count, sort and filter. Tapping an element opens it. */
 class MainActivity : Activity() {
+    private lateinit var collections: Collections
+
+    /** The open collection, and its data. */
+    private lateinit var current: StatsCollection
     private lateinit var store: Store
     private lateinit var search: EditText
     private lateinit var colors: CategoryColors
     private var handlesBack = false
+
+    /** The collection that was open before Android closed the app in the background. */
+    private var wanted: String? = null
     private val filters = linkedMapOf<String, MutableSet<String?>>()
     private val prefs by lazy { getSharedPreferences("settings", Context.MODE_PRIVATE) }
 
@@ -61,7 +68,7 @@ class MainActivity : Activity() {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
             override fun afterTextChanged(s: Editable?) {
-                handleBack(!s.isNullOrEmpty())
+                handleBack()
                 refresh()
             }
         })
@@ -77,36 +84,168 @@ class MainActivity : Activity() {
         findViewById<View>(R.id.filter).setOnClickListener { chooseFilters() }
         findViewById<View>(R.id.filter_summary).setOnClickListener { chooseFilters() }
         findViewById<View>(R.id.categories).setOnClickListener {
-            startActivity(Intent(this, CategoriesActivity::class.java))
+            startActivity(screen(CategoriesActivity::class.java))
         }
         findViewById<View>(R.id.add).setOnClickListener { addElement() }
         findViewById<View>(R.id.lucky).setOnClickListener { suggest(null) }
-        findViewById<View>(R.id.more).setOnClickListener { button ->
-            PopupMenu(this, button).apply {
-                menu.add(0, BATCH, 0, R.string.batch_title)
-                menu.add(0, EXPORT, 1, R.string.export_file)
-                menu.add(0, IMPORT, 2, R.string.import_file)
-                setOnMenuItemClickListener {
-                    if (it.itemId == BATCH) startActivity(Intent(this@MainActivity, BatchActivity::class.java))
-                    else chooseFile(it.itemId)
-                    true
+        findViewById<View>(R.id.more).setOnClickListener { showMenu(it) }
+        wanted = savedInstanceState?.getString(Store.COLLECTION)
+    }
+
+    /** Android may close the app in the background. It then comes back with the same collection. */
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        if (::current.isInitialized) outState.putString(Store.COLLECTION, current.file)
+    }
+
+    /** One of the other screens, for the open collection. */
+    private fun screen(activity: Class<out Activity>) =
+        Intent(this, activity).putExtra(Store.COLLECTION, current.file)
+
+    private fun showMenu(button: View) {
+        if (!::store.isInitialized) return
+        val list = collections.list
+        PopupMenu(this, button).apply {
+            if (list.all.size > 1) {
+                list.all.forEachIndexed { index, it ->
+                    val title = if (it.file == list.default) getString(R.string.is_default, it.name) else it.name
+                    menu.add(SWITCH, index, 0, title).isCheckable = true
                 }
-            }.show()
+                menu.setGroupCheckable(SWITCH, true, true)
+                menu.findItem(list.all.indexOf(current)).isChecked = true
+            }
+            menu.addSubMenu(0, 0, 0, R.string.collections).apply {
+                add(0, NEW, 0, R.string.new_collection)
+                add(0, RENAME, 0, getString(R.string.rename_collection, current.name))
+                if (current.file != list.default) add(0, DEFAULT, 0, getString(R.string.make_default, current.name))
+                if (list.all.size > 1) add(0, DELETE, 0, getString(R.string.delete_collection, current.name))
+            }
+            menu.add(0, BATCH, 0, R.string.batch_title)
+            menu.add(0, EXPORT, 0, R.string.export_file)
+            menu.add(0, IMPORT, 0, R.string.import_file)
+            setOnMenuItemClickListener {
+                if (it.groupId == SWITCH) {
+                    switchTo(list.all[it.itemId])
+                } else {
+                    when (it.itemId) {
+                        NEW -> askName(R.string.new_collection, null)
+                        RENAME -> askName(R.string.rename_title, current)
+                        DEFAULT -> {
+                            collections.makeDefault(current.file)
+                            handleBack()
+                        }
+                        DELETE -> deleteCollection()
+                        BATCH -> startActivity(screen(BatchActivity::class.java))
+                        EXPORT, IMPORT -> chooseFile(it.itemId)
+                    }
+                }
+                true
+            }
+        }.show()
+    }
+
+    /** Renames [old], or adds a collection and opens it. */
+    private fun askName(title: Int, old: StatsCollection?) {
+        val view = layoutInflater.inflate(R.layout.dialog_value, null)
+        val input = view.findViewById<EditText>(R.id.value)
+        input.setHint(R.string.name)
+        input.setText(old?.name)
+        val dialog = AlertDialog.Builder(this).setTitle(title).setView(view)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.save, null)
+            .show()
+        // Set afterwards, because the dialog has to stay open if the name can't be used.
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            val name = clean(input.text)
+            val existing = collections.list.named(name)
+            when {
+                name.isEmpty() -> input.fail(R.string.error_name)
+                existing != null && existing != old -> input.fail(R.string.error_exists)
+                else -> {
+                    dialog.dismiss()
+                    if (old == null) {
+                        switchTo(collections.add(name))
+                    } else {
+                        collections.rename(old.file, name)
+                        current = collections.list.find(old.file)!!
+                        showCollection()
+                    }
+                }
+            }
+        }
+    }
+
+    private fun deleteCollection() {
+        val old = current
+        AlertDialog.Builder(this)
+            .setMessage(getString(R.string.delete_collection_question, old.name, store.stats.elements.size))
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.delete) { _, _ ->
+                collections.delete(old.file)
+                switchTo(collections.list.find(collections.list.default)!!)
+            }
+            .show()
+    }
+
+    private fun switchTo(collection: StatsCollection) {
+        if (!open(collection.file)) return
+        filters.clear()
+        showCollection()
+        showCategories()
+        search.setText("")
+        findViewById<ListView>(R.id.elements).setSelection(0)
+    }
+
+    /** Opens the collection in [file], or the default one. Returns false and says so if it can't be read. */
+    private fun open(file: String?): Boolean {
+        try {
+            collections = Collections(this)
+            val list = collections.list
+            val collection = list.find(file) ?: list.find(list.default)!!
+            store = Store(this, collection.file)
+            current = collection
+        } catch (_: FormatException) {
+            AlertDialog.Builder(this)
+                .setMessage(R.string.unreadable)
+                .setPositiveButton(R.string.close) { _, _ -> finish() }
+                .setCancelable(false)
+                .show()
+            return false
+        }
+        handleBack()
+        return true
+    }
+
+    /** With only one collection, its name isn't worth the space. */
+    private fun showCollection() {
+        findViewById<TextView>(R.id.collection).apply {
+            text = current.name
+            visibility = if (collections.list.all.size > 1) View.VISIBLE else View.GONE
         }
     }
 
     /** Since Android 13, an app says beforehand whether it handles going back. Otherwise Android does. */
-    private val clearOnBack: OnBackInvokedCallback? by lazy {
-        if (Build.VERSION.SDK_INT >= 33) OnBackInvokedCallback { search.setText("") } else null
+    private val backCallback: OnBackInvokedCallback? by lazy {
+        if (Build.VERSION.SDK_INT >= 33) OnBackInvokedCallback { goBack() } else null
     }
 
-    private fun handleBack(searching: Boolean) {
-        if (Build.VERSION.SDK_INT < 33 || searching == handlesBack) return
-        handlesBack = searching
-        if (searching) {
-            onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, clearOnBack!!)
+    /** Clears the search first. Then it closes the app, so that it opens the default collection next time. */
+    private fun goBack() {
+        if (search.text.isEmpty()) finish() else search.setText("")
+    }
+
+    /** Since Android 12, going back keeps the app open in the background. That is fine for the default collection. */
+    private fun androidGoesBack() =
+        search.text.isEmpty() && (!::current.isInitialized || current.file == collections.list.default)
+
+    private fun handleBack() {
+        val handle = !androidGoesBack()
+        if (Build.VERSION.SDK_INT < 33 || handle == handlesBack) return
+        handlesBack = handle
+        if (handle) {
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, backCallback!!)
         } else {
-            onBackInvokedDispatcher.unregisterOnBackInvokedCallback(clearOnBack!!)
+            onBackInvokedDispatcher.unregisterOnBackInvokedCallback(backCallback!!)
         }
     }
 
@@ -114,21 +253,13 @@ class MainActivity : Activity() {
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
         @Suppress("DEPRECATION")
-        if (search.text.isEmpty()) super.onBackPressed() else search.setText("")
+        if (androidGoesBack()) super.onBackPressed() else goBack()
     }
 
     override fun onResume() {
         super.onResume()
-        try {
-            store = Store(this)
-        } catch (_: FormatException) {
-            AlertDialog.Builder(this)
-                .setMessage(R.string.unreadable)
-                .setPositiveButton(R.string.close) { _, _ -> finish() }
-                .setCancelable(false)
-                .show()
-            return
-        }
+        if (!open(if (::current.isInitialized) current.file else wanted)) return
+        showCollection()
         dropOldFilters()
         showCategories()
         refresh()
@@ -231,16 +362,19 @@ class MainActivity : Activity() {
     private fun addElement() {
         val query = clean(search.text)
         startActivity(
-            Intent(this, ElementActivity::class.java)
+            screen(ElementActivity::class.java)
                 .putExtra(ElementActivity.NEW_NAME, if (isNew(query)) query else ""),
         )
     }
+
+    private fun exportName() =
+        if (collections.list.all.size > 1) current.name.replace(Regex("[\\\\/:*?\"<>|]"), "-") else "stats"
 
     /** Opens Android's file picker. The answer arrives in [onActivityResult]. */
     private fun chooseFile(request: Int) {
         val picker = if (request == EXPORT) {
             Intent(Intent.ACTION_CREATE_DOCUMENT).setType("text/plain")
-                .putExtra(Intent.EXTRA_TITLE, "stats-${LocalDate.now()}.txt")
+                .putExtra(Intent.EXTRA_TITLE, "${exportName()}-${LocalDate.now()}.txt")
         } else {
             // Not every app that offers files knows that a .txt file is text.
             Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*")
@@ -257,7 +391,7 @@ class MainActivity : Activity() {
         val file = data?.data
         if (result != RESULT_OK || file == null) return
         // Android may have closed the app while the picker was open.
-        if (!::store.isInitialized) store = Store(this)
+        if (!::store.isInitialized && !open(wanted)) return
         try {
             if (request == EXPORT) exportTo(file) else importFrom(file)
         } catch (_: IOException) {
@@ -294,7 +428,7 @@ class MainActivity : Activity() {
         }
         val old = store.stats
         AlertDialog.Builder(this)
-            .setTitle(R.string.import_title)
+            .setTitle(getString(R.string.import_title, current.name))
             .setMessage(
                 getString(
                     R.string.import_question,
@@ -382,7 +516,7 @@ class MainActivity : Activity() {
             button(R.id.minus, R.string.count_down) { store.stats.countDown(element.name) }
             row.setOnClickListener {
                 startActivity(
-                    Intent(this@MainActivity, ElementActivity::class.java)
+                    screen(ElementActivity::class.java)
                         .putExtra(ElementActivity.OLD_NAME, element.name),
                 )
             }
@@ -408,6 +542,13 @@ class MainActivity : Activity() {
         const val EXPORT = 1
         const val IMPORT = 2
         const val BATCH = 3
+        const val NEW = 4
+        const val RENAME = 5
+        const val DEFAULT = 6
+        const val DELETE = 7
+
+        /** The group of menu entries that open a collection. */
+        const val SWITCH = 1
         const val MAX_IMPORT = 20_000_000
     }
 }

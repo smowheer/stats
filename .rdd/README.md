@@ -43,9 +43,10 @@ documentation.
 - [REQ-0016: Suggest an element with the lowest count](requirements/REQ-0016-lucky-suggestion.md)
 - [REQ-0017: Copy an element's name](requirements/REQ-0017-copy-name.md)
 - [REQ-0018: Fit many elements on one screen](requirements/REQ-0018-compact-list.md)
+- [REQ-0019: Keep several separate collections](requirements/REQ-0019-collections.md)
 
 ## ADRs
 
 - [ADR-0001: Build a native Android app without extra libraries](adrs/ADR-0001-native-android-app.md)
-- [ADR-0002: Store everything in one text file](adrs/ADR-0002-one-text-file.md)
+- [ADR-0002: Store each collection in one text file](adrs/ADR-0002-one-text-file.md)
 - [ADR-0003: Hand out APK files signed with one fixed key](adrs/ADR-0003-signed-apk.md)

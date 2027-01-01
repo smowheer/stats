@@ -306,4 +306,15 @@ class StatsTest {
         assertEquals(listOf("Apple", "A", "dark red"), short("A", "Apple", "A", "dark A red"))
         assertEquals(listOf("small A", "small"), short("A", "small A", "small"))
     }
+
+    @Test
+    fun `the list of collections is readable text`() {
+        val list = CollectionList(listOf(StatsCollection("stats.txt", "Books"), StatsCollection("stats-2.txt", "Birds")), "stats-2.txt")
+        val text = "collections 1\ncollection\tstats.txt\tBooks\ncollection\tstats-2.txt\tBirds\ndefault\n"
+        assertEquals(text, list.toText())
+        assertEquals(list, CollectionList.fromText(text))
+        for (wrong in listOf("", "collections 1\n", "collections 1\ndefault\n", text.replace("-2.txt", "/../x"), text + "default\n")) {
+            assertThrows(FormatException::class.java) { CollectionList.fromText(wrong) }
+        }
+    }
 }
