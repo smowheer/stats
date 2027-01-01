@@ -129,6 +129,35 @@ data class Stats(val categories: List<Category> = emptyList(), val elements: Lis
         return element.copy(values = element.values.filterKeys { it in names })
     }
 
+    /**
+     * Adds what [other] has and this doesn't. Nothing that is here changes: an element whose name exists is
+     * skipped, and a category that exists only gets its missing values.
+     */
+    fun add(other: Stats): Stats {
+        val all = categories.toMutableList()
+        fun here(name: String) = all.first { same(it.name, name) }
+        fun here(category: Category, value: String) = category.values.first { same(it, value) }
+        for (new in other.categories) {
+            val at = all.indexOfFirst { same(it.name, new.name) }
+            if (at < 0) {
+                all += new.copy(parent = new.parent?.let { Parent(here(it.category).name, here(here(it.category), it.value)) })
+            } else {
+                val old = all[at]
+                all[at] = old.copy(values = old.values + new.values.filter { value -> old.values.none { same(it, value) } })
+            }
+        }
+        val merged = copy(categories = inOrder(all))
+        val names = elements.mapTo(mutableSetOf()) { it.name.lowercase(Locale.ROOT) }
+        val added = other.elements.filter { it.name.lowercase(Locale.ROOT) !in names }.map { element ->
+            // The same name may be written with other capitals here.
+            val values = element.values.entries.associate { (name, value) ->
+                here(name).let { it.name to here(it, value) }
+            }
+            merged.onlyApplicable(element.copy(values = values))
+        }
+        return merged.copy(elements = elements + added)
+    }
+
     fun deleteElement(name: String): Stats = copy(elements = elements.filter { it.name != name })
 
     /**

@@ -370,18 +370,42 @@ class ScreensTest {
     }
 
     @Test
-    fun `import asks before it replaces the data`() {
-        val file = File(app.cacheDir, "import.txt").apply { writeText("stats 2\nelement\tPlum\t7") }
+    fun `import says what it adds and skips`() {
+        val file = File(app.cacheDir, "import.txt").apply {
+            writeText("stats 2\ncategory\tSize\tsmall\thuge\ncategory\tTaste\tsweet\nelement\tPlum\t7\tTaste\tsweet\nelement\tcherry\t90")
+        }
         val main = main()
         main.choose(R.string.import_file, file)
-        val question = shadowOf(dialog()).message
-        assertTrue(question.contains("3 elements, 2 categories") && question.contains("1 elements, 0 categories"))
+        val message = shadowOf(dialog()).message.toString()
+        for (line in listOf(
+            "New elements: 1", "Skipped, because the name already exists: 1",
+            "New categories: 1", "New values in existing categories: 1",
+        )) assertTrue(message, line in message.lines())
+        assertFalse(message, message.contains("lose"))
         press(AlertDialog.BUTTON_NEGATIVE)
         assertEquals(fruit, saved)
+
         main.choose(R.string.import_file, file)
         press(AlertDialog.BUTTON_POSITIVE)
-        assertEquals(listOf(Element("Plum", 7)), saved.elements)
-        assertEquals(listOf("Plum"), main.names())
+        assertEquals("Added: 1, skipped: 1", ShadowToast.getTextOfLatestToast())
+        assertEquals(fruit.elements + Element("Plum", 7, mapOf("Taste" to "sweet")), saved.elements)
+        assertEquals(listOf("Plum", "Cherry", "Melon", "Box"), main.names())
+
+        // The second time, everything is there.
+        main.choose(R.string.import_file, file)
+        assertEquals(app.getString(R.string.import_nothing, 2), shadowOf(dialog()).message)
+    }
+
+    @Test
+    fun `import says when elements lose a value`() {
+        val file = File(app.cacheDir, "import.txt").apply {
+            writeText("stats 4\ncategory\tColor\tred\nsubcategory\tColor\tred\tSize\tsmall\nelement\tPlum\t7\tColor\tred\tSize\tsmall")
+        }
+        val main = main(Stats(listOf(Category("Color", listOf("green")), Category("Size", listOf("big"), Parent("Color", "green")))))
+        main.choose(R.string.import_file, file)
+        assertTrue(shadowOf(dialog()).message.contains("applies to something else here: 1"))
+        press(AlertDialog.BUTTON_POSITIVE)
+        assertEquals(mapOf("Color" to "red"), saved.element("Plum")!!.values)
     }
 
     @Test
@@ -1021,5 +1045,66 @@ class ScreensTest {
         open<MainActivity>()
         assertTrue(dialog().isShowing)
         assertEquals("collections 99\n", file.readText())
+    }
+
+    /** The request code that [MainActivity] uses for exports. */
+    private val exportRequest = 1
+
+    /** Taps [choice] in the dialog that asks what to export, and returns the request for Android's file picker. */
+    private fun MainActivity.exportChoice(choice: String): Intent {
+        openMenu(R.string.export_file)
+        val list = dialog().listView
+        val at = (0 until list.adapter.count).first { list.adapter.getItem(it) == choice }
+        shadowOf(list).performItemClick(at)
+        idle()
+        return shadowOf(this).nextStartedActivity
+    }
+
+    private fun answer(file: File) = Intent().setData(Uri.fromFile(file))
+
+    @Test
+    fun `export asks whether to write only what is shown`() {
+        val file = File(app.cacheDir, "part.txt")
+        val main = main()
+        main.type(R.id.search, "e")
+        val part = main.exportChoice("Only the 2 shown")
+        assertEquals("stats-part-${LocalDate.now()}.txt", part.getStringExtra(Intent.EXTRA_TITLE))
+        shadowOf(main).receiveResult(part, Activity.RESULT_OK, answer(file))
+        assertEquals(fruit.copy(elements = fruit.elements.take(2)), Stats.import(file.readText()))
+
+        val all = main.exportChoice("All 3")
+        assertEquals("stats-${LocalDate.now()}.txt", all.getStringExtra(Intent.EXTRA_TITLE))
+        shadowOf(main).receiveResult(all, Activity.RESULT_OK, answer(file))
+        assertEquals(fruit, Stats.import(file.readText()))
+
+        main.type(R.id.search, "")
+        main.tap(R.id.filter)
+        tapChip(dialog().findViewById(R.id.groups), "green")
+        press(AlertDialog.BUTTON_POSITIVE)
+        shadowOf(main).receiveResult(main.exportChoice("Only the 1 shown"), Activity.RESULT_OK, answer(file))
+        assertEquals(listOf("Melon"), Stats.import(file.readText()).elements.map { it.name })
+        assertEquals(fruit, saved)
+
+        // Nothing is shown, so only everything is left to choose.
+        main.type(R.id.search, "xyz")
+        main.openMenu(R.string.export_file)
+        assertEquals(1, dialog().listView.adapter.count)
+    }
+
+    @Test
+    fun `a partial export survives a restart of the app`() {
+        Store(app).stats = fruit
+        val file = File(app.cacheDir, "part.txt")
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup().visible()
+        controller.get().type(R.id.search, "mel")
+        val picker = controller.get().exportChoice("Only the 1 shown")
+        val state = Bundle()
+        controller.pause().stop().saveInstanceState(state).destroy()
+        val restored = Robolectric.buildActivity(MainActivity::class.java).create(state).start().restoreInstanceState(state)
+        val result = Activity::class.java.getDeclaredMethod("onActivityResult", Int::class.java, Int::class.java, Intent::class.java)
+        result.isAccessible = true
+        result.invoke(restored.get(), exportRequest, Activity.RESULT_OK, answer(file))
+        assertEquals(Intent.ACTION_CREATE_DOCUMENT, picker.action)
+        assertEquals(listOf("Melon"), Stats.import(file.readText()).elements.map { it.name })
     }
 }

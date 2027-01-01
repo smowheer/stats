@@ -317,4 +317,54 @@ class StatsTest {
             assertThrows(FormatException::class.java) { CollectionList.fromText(wrong) }
         }
     }
+
+    @Test
+    fun `import adds and never changes what is there`() {
+        val here = Stats(
+            listOf(Category("Color", listOf("red", "green"))),
+            listOf(Element("Apple", 5, mapOf("Color" to "red"), listOf(morning), pinned = true), Element("Box", 0)),
+        )
+        val file = Stats(
+            listOf(Category("Color", listOf("green"))),
+            listOf(Element("apple", 90, mapOf("Color" to "green")), Element("Plum", 3, mapOf("Color" to "green"), listOf(evening))),
+        )
+        val merged = here.add(file)
+        assertEquals(here.elements + file.elements[1], merged.elements)
+        assertEquals(here.categories, merged.categories)
+        assertEquals(merged, merged.add(file))
+        assertEquals(here, here.add(Stats()))
+        assertEquals(file, Stats().add(file))
+    }
+
+    @Test
+    fun `import adds missing categories and values`() {
+        val here = Stats(listOf(Category("Color", listOf("red", "green")), Category("Size", listOf("big"))))
+        val file = Stats(
+            listOf(
+                Category("color", listOf("blue", "Red")),
+                Category("Shade", listOf("dark"), Parent("color", "Red")),
+                Category("Depth", listOf("deep"), Parent("Shade", "dark")),
+            ),
+            listOf(Element("Plum", 3, mapOf("color" to "Red", "Shade" to "dark", "Depth" to "deep"))),
+        )
+        val merged = here.add(file)
+        assertEquals(
+            listOf(
+                Category("Color", listOf("red", "green", "blue")),
+                Category("Shade", listOf("dark"), Parent("Color", "red")),
+                Category("Depth", listOf("deep"), Parent("Shade", "dark")),
+                Category("Size", listOf("big")),
+            ),
+            merged.categories,
+        )
+        assertEquals(mapOf("Color" to "red", "Shade" to "dark", "Depth" to "deep"), merged.elements.single().values)
+        // What was merged can be read again.
+        assertEquals(merged, Stats.import(merged.toText()))
+
+        // A category that applies to something else here stays like that.
+        val other = Stats(listOf(Category("Color", listOf("red", "green")), Category("Shade", listOf("light"), Parent("Color", "green"))))
+        val kept = other.add(file)
+        assertEquals(Parent("Color", "green"), kept.category("Shade")!!.parent)
+        assertEquals(mapOf("Color" to "red"), kept.elements.single().values)
+    }
 }
