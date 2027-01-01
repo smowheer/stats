@@ -15,7 +15,7 @@ Approved by Smowheer on 2027-01-01
 - AC-1: Every typed letter narrows the list to the elements whose name contains the typed text.
 - AC-2: Upper and lower case and accents make no difference.
 - AC-3: The search field is on the first screen, without opening a menu.
-- AC-4: While there is text in the search field, going back clears it and stays in the app. Without a search, going back leaves the app.
+- AC-4: While there is text in the search field, going back clears it and stays in the app. Without a search or [filter](REQ-0004-filter.md), going back leaves the app.
 
 ## Verification
 

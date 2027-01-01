@@ -18,6 +18,7 @@ Approved by Smowheer on 2027-01-01
 - AC-4: A search applies on top of the filter.
 - AC-5: While a filter is active, the first screen shows which values are selected.
 - AC-6: An element with several values in a category is found by each of them, whatever its other values are.
+- AC-7: While a filter is active, going back clears it and stays in the app. If there is also a search, going back clears only the search first.
 
 ## Verification
 
@@ -28,3 +29,4 @@ Approved by Smowheer on 2027-01-01
 - AC-4: Test `search applies on top of the filter` in [model tests](../../app/src/test/java/io/github/smowheer/stats/StatsTest.kt)
 - AC-5: Test `filtering shows the selected values` in [screen tests](../../app/src/test/java/io/github/smowheer/stats/ScreensTest.kt)
 - AC-6: Test `filter finds an element by each of its values` in [model tests](../../app/src/test/java/io/github/smowheer/stats/StatsTest.kt)
+- AC-7: Test `going back clears the search and then the filter` in [screen tests](../../app/src/test/java/io/github/smowheer/stats/ScreensTest.kt)
