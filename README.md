@@ -3,7 +3,7 @@ A counter app that lets you categorize anything you want to count
 
 Stats is an Android app for one person's own list of things to count. Type a few letters to find an
 element and tap + to count it, which also saves the date and time. The top shows how many elements there are and their
-total count. The list
+total count. Search, sorting, and filter are at the bottom, in reach of the thumb. The list
 shows each value in the color of its category, and when each element was last counted. A long press copies its name, to search for it in another
 app. Elements can be pinned to the top. Sort the list by count, name, or last count, in either direction, and filter it by the categories you
 defined, such as "Starting letter" with the values a, c, f, and g. The menu entry "Elements per value" shows how many
@@ -13,8 +13,8 @@ button at the bottom adds it, and all its categories can be chosen on one screen
 values for an element, such as all specialties of a person. A value can have
 subcategories, which apply only to elements with that value.
 
-Different subjects can have separate collections, each with its own elements and categories. The menu at
-the top right switches between them, and sets which one the app opens with. Its last entry shows which
+Different subjects can have separate collections, each with its own elements and categories. The menu next
+to the search field switches between them, and sets which one the app opens with. Its last entry shows which
 version of the app is running.
 
 The app has no internet access. It keeps each collection in one plain text file in its private storage, so

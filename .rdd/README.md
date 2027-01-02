@@ -46,6 +46,7 @@ documentation.
 - [REQ-0019: Keep several separate collections](requirements/REQ-0019-collections.md)
 - [REQ-0020: Show how many elements have each value](requirements/REQ-0020-elements-per-value.md)
 - [REQ-0021: Show which version is running](requirements/REQ-0021-show-version.md)
+- [REQ-0022: Keep the controls in reach of the thumb](requirements/REQ-0022-controls-in-reach.md)
 
 ## ADRs
 
