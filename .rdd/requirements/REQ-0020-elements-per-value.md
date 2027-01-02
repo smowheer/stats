@@ -5,7 +5,7 @@ and go from there to these elements.
 
 ## Status
 
-Proposed
+Approved by Smowheer on 2027-01-02
 
 ## Goal
 
