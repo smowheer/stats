@@ -45,6 +45,7 @@ documentation.
 - [REQ-0018: Fit many elements on one screen](requirements/REQ-0018-compact-list.md)
 - [REQ-0019: Keep several separate collections](requirements/REQ-0019-collections.md)
 - [REQ-0020: Show how many elements have each value](requirements/REQ-0020-elements-per-value.md)
+- [REQ-0021: Show which version is running](requirements/REQ-0021-show-version.md)
 
 ## ADRs
 

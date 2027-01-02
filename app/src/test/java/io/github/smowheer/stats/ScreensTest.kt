@@ -351,6 +351,14 @@ class ScreensTest {
 
     private fun MainActivity.openMenu(entry: Int) = openMenu(getString(entry))
 
+    @Test
+    fun `the menu shows the installed version`() {
+        shadowOf(app.packageManager).getInternalMutablePackageInfo(app.packageName).versionName = "9.8"
+        val entry = main().menu().last()
+        assertEquals("Version 9.8", entry.title)
+        assertFalse(entry.isEnabled)
+    }
+
     /** Picks an entry of the menu and then [file] in Android's file picker. */
     private fun MainActivity.choose(entry: Int, file: File) {
         openMenu(entry)

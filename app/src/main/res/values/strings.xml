@@ -118,5 +118,6 @@
     <string name="make_default">Make “%1$s” the default</string>
     <string name="delete_collection">Delete “%1$s”</string>
     <string name="delete_collection_question">Delete “%1$s” with everything in it? It has %2$d elements. This can’t be undone, unless you export it first.</string>
+    <string name="version">Version %1$s</string>
     <string name="close">Close</string>
 </resources>

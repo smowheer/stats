@@ -34,3 +34,4 @@ Approved by Smowheer on 2026-12-31
 - [REQ-0016: Suggest an element with the lowest count](../requirements/REQ-0016-lucky-suggestion.md)
 - [REQ-0017: Copy an element's name](../requirements/REQ-0017-copy-name.md)
 - [REQ-0018: Fit many elements on one screen](../requirements/REQ-0018-compact-list.md)
+- [REQ-0021: Show which version is running](../requirements/REQ-0021-show-version.md)

@@ -128,6 +128,8 @@ class MainActivity : Activity() {
             menu.add(0, BATCH, 0, R.string.batch_title)
             menu.add(0, EXPORT, 0, R.string.export_file)
             menu.add(0, IMPORT, 0, R.string.import_file)
+            val version = packageManager.getPackageInfo(packageName, 0).versionName
+            menu.add(getString(R.string.version, version)).isEnabled = false
             setOnMenuItemClickListener {
                 if (it.groupId == SWITCH) {
                     switchTo(list.all[it.itemId])
