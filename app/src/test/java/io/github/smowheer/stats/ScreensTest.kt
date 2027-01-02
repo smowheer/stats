@@ -7,6 +7,7 @@ import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.graphics.Insets
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -18,6 +19,7 @@ import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowInsets
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.ListView
@@ -28,6 +30,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -614,6 +617,51 @@ class ScreensTest {
         val list = main(fruit.copy(elements = elements)).findViewById<ListView>(R.id.elements)
         val visible = (0 until list.childCount).count { list.getChildAt(it).bottom <= list.height }
         assertTrue("$visible", visible >= 12)
+    }
+
+    /** The top of each part of the first screen, from the list down, and the bottom of the last one. */
+    private fun MainActivity.edges(): List<Int> {
+        fun top(view: View): Int = IntArray(2).also(view::getLocationInWindow)[1]
+        val parts = listOf(R.id.elements, R.id.filter_summary, R.id.sort, R.id.search, R.id.add).map { findViewById<View>(it) }
+        listOf(R.id.direction, R.id.filter, R.id.categories).forEach { assertSame(parts[2].parent, findViewById<View>(it).parent) }
+        assertSame(parts[3].parent, findViewById<View>(R.id.more).parent)
+        assertTrue(parts.all { it.isShown && it.height > 0 })
+        return parts.map(::top) + (top(parts.last()) + parts.last().height)
+    }
+
+    private fun MainActivity.filterRed() {
+        tap(R.id.filter)
+        tapChip(dialog().window!!.decorView, "red")
+        press(AlertDialog.BUTTON_POSITIVE)
+    }
+
+    @Test
+    fun `the controls are below the list`() {
+        val main = main()
+        main.filterRed()
+        val edges = main.edges()
+        assertEquals(edges.sorted(), edges)
+        assertTrue("$edges", edges.last() > main.window.decorView.height - 60)
+        main.type(R.id.search, "nothing like this")
+        assertEquals(emptyList<String>(), main.names())
+        assertEquals(edges.drop(1), main.edges().drop(1))
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // Measures text like a phone does.
+    @Config(sdk = [35])
+    fun `the controls are above the keyboard`() {
+        val main = main()
+        main.filterRed()
+        val keyboard = 300
+        val root = main.window.decorView
+        root.dispatchApplyWindowInsets(
+            WindowInsets.Builder().setSystemWindowInsets(Insets.of(0, 0, 0, keyboard)).build(),
+        )
+        idle()
+        val edges = main.edges()
+        assertEquals(edges.sorted(), edges)
+        assertTrue("$edges ${root.height}", edges.last() in root.height - keyboard - 60..root.height - keyboard)
     }
 
     @Test

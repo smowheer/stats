@@ -35,3 +35,4 @@ Approved by Smowheer on 2026-12-31
 - [REQ-0017: Copy an element's name](../requirements/REQ-0017-copy-name.md)
 - [REQ-0018: Fit many elements on one screen](../requirements/REQ-0018-compact-list.md)
 - [REQ-0021: Show which version is running](../requirements/REQ-0021-show-version.md)
+- [REQ-0022: Keep the controls in reach of the thumb](../requirements/REQ-0022-controls-in-reach.md)
