@@ -14,7 +14,8 @@ values for an element, such as all specialties of a person. A value can have
 subcategories, which apply only to elements with that value.
 
 Different subjects can have separate collections, each with its own elements and categories. The menu at
-the top right switches between them, and sets which one the app opens with.
+the top right switches between them, and sets which one the app opens with. Its last entry shows which
+version of the app is running.
 
 The app has no internet access. It keeps each collection in one plain text file in its private storage, so
 uninstalling the app deletes the data. The menu also adds many elements at once from a
