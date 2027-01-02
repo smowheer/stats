@@ -5,7 +5,7 @@ more comfortably than at the top.
 
 ## Status
 
-Proposed
+Approved by Smowheer on 2027-01-02
 
 ## Goal
 
