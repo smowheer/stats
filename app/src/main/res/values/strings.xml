@@ -66,6 +66,8 @@
     <string name="today">today</string>
     <string name="pin">Pin to the top of the list</string>
     <string name="pinned">Pinned</string>
+    <string name="values_page">Elements per value</string>
+    <string name="elements">Elements: %1$s</string>
     <string name="batch_title">Add many from a list</string>
     <string name="batch_separator">Separator between name and count (\\t for a tab)</string>
     <string name="batch_hint">Paste a list, one element per line:\n\nname1 | 12\nname2 | 2\nname3</string>
